@@ -1,0 +1,66 @@
+{
+  "source_sha256": "911e4afa4684c0f28a2899a02a44d751492f5b120fa0373ef285c587bce3c44d",
+  "units": "px",
+  "production_ready": false,
+  "sample": true,
+  "inkscape": "Inkscape 1.4 (e7c3feb100, 2024-10-09)",
+  "placements": [
+    {
+      "model": "straight",
+      "motif": "单枝集中",
+      "box": [
+        683,
+        367,
+        255,
+        42
+      ],
+      "turn": 90,
+      "file": "ink.png",
+      "why": "最宽的右段承载花冠。茎朝左收，圆尾和尖部都不加符号。",
+      "layer": "straight",
+      "source": "c9bbae0d2c219f26919fe8a6d45b88cba8f06dcf7e58b677e3434e88bf20742d",
+      "mask_diff": {
+        "exact_changes": 53,
+        "alpha_over_1pct": 0
+      }
+    },
+    {
+      "model": "dolphin",
+      "motif": "连枝延伸",
+      "box": [
+        467,
+        529,
+        482,
+        45
+      ],
+      "turn": 0,
+      "file": "vine.png",
+      "why": "一根有浅弧的茎呼应弯嘴，又留在直柄内。开花朝向右尾，左端只剩花苞。",
+      "layer": "dolphin",
+      "source": "ef8d825b42c2c275500a7e819fab18e7c50080959b261b73b1d61692a1203788",
+      "mask_diff": {
+        "exact_changes": 75,
+        "alpha_over_1pct": 0
+      }
+    },
+    {
+      "model": "golden-feather",
+      "motif": "渐变重复",
+      "box": [
+        595,
+        684,
+        310,
+        40
+      ],
+      "turn": 0,
+      "file": "bells.png",
+      "why": "花钟由小到大，叶片形成断续波线。靠中右侧的花钟最重，沿背线行进，左侧细颈留空。",
+      "layer": "golden-feather",
+      "source": "35d11fbcc410c3b713158e98048214cf415e02736e709e817aae98a40f2749a8",
+      "mask_diff": {
+        "exact_changes": 100,
+        "alpha_over_1pct": 0
+      }
+    }
+  ]
+}
