@@ -17,15 +17,15 @@ def start(args):
     st.start(args)
     j=args.job
     manifest=read(j/"input.json")
-    manifest["workflow"]="0.4.0"
+    manifest["workflow"]="0.5.0"
     save(j/"input.json",manifest)
     b=read(j/"brief.json")
     b["art"]=art.empty()
     b["profile"]=read(BASE/"profile.json")
-    b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat")
+    b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat",appearance="")
     for v in b["variants"]:
         v["layers"][0]["join"]=""
-        v["layers"].append(dict(id="support",role="secondary",box=[],draw="",join=""))
+        v["single_art_reason"]=""
         for l in v["layers"]:
             l.update(art.layer_fields())
         v["finish_on"]=[]
@@ -61,14 +61,14 @@ def validate(j):
     return m,b
 
 def modern(m):
-    return m.get("workflow") in ("0.3.0","0.4.0")
+    return m.get("workflow") in ("0.3.0","0.4.0","0.5.0")
 
 def preview(j):
     m,b=validate(j)
     out=j/"plans"/st.jobkey(j)
     if modern(m):
         report=dict(stage="PREVIEW_ONLY",generation_calls=0,route=art.chosen(b)["id"],
-                    layers=art.validate(b,m["references"]))
+                    layers=art.validate(b,m["references"],m.get("workflow")=="0.5.0"))
         existing=out/"layers-preview.json"
         if existing.exists():
             check(read(existing)==report,"原始编译结果与新程序不同，另开版本")
@@ -87,7 +87,7 @@ def plans(j):
     check(read(d/"concepts.json")==expected and read(d/"brief.json")==b,"提示词或 brief 发生变化，请重新 plan")
     if modern(m):
         view=read(d/"layers-preview.json")
-        check(view["layers"]==art.validate(b,m["references"]),"分层预览已变动，请另开版本")
+        check(view["layers"]==art.validate(b,m["references"],m.get("workflow")=="0.5.0"),"分层预览已变动，请另开版本")
     return m,b,d,tasks
 
 def review(j,name,approve=False):
@@ -204,6 +204,7 @@ def render(root,tmp,bundle,ids,model,targets,finish,note):
 
 def pack(j,out,env):
     m,b,_,_=plans(j)
+    check(m.get("workflow")!="0.5.0","新任务先用 finish.py compare F --from-job J 审整件，再用 finish.py pack F OUT")
     sel=selection(j)
     variant=next(v for v in b["variants"] if v["id"]==sel["variant"])
     inputs=[receipt(j,k) for k in [sel["variant"]]+[t["id"] for t in sel["tasks"]]]

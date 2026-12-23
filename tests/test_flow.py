@@ -64,6 +64,10 @@ class Offline(unittest.TestCase):
 
     def test_handoff(self):
         j=self.job()
+        # The old fixed-colour builder stays available to replay existing 0.4 projects.
+        m=read(j/"input.json")
+        m["workflow"]="0.4.0"
+        save(j/"input.json",m)
         b=read(j/"brief.json")
         b["profile"].update(planner="offline-test",provider="fixture",renderer="fixture",alpha_output=True)
         b["surface"]["finish"]="spot-review"

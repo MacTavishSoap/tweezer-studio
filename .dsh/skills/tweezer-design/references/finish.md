@@ -51,6 +51,8 @@ python K/scripts/finish.py compare F --layout arrangement.json --model dolphin
 
 ## 3　记录和交接
 
+打包前先完成下方第 4 节的可见范围检查及 review。
+
 DSH 自行看图并在 F/choice.json 填 model、base、why_model、why_base、graphic、pattern、accent、craft、targets、why_craft、observed。款式填英文 ID，底色照抄大写色号。叙述字段写位置与原因，没用也明确写理由。observed 至少含一处缩小后仍能识别的特征和一处风险。缺视觉能力时只交比较图供用户选择。禁止改动 plan 和 comparison 的指纹。flat 对应空数组，spot-review 列出目标 ID。每次改稿另存。
 
 ```sh
@@ -60,3 +62,28 @@ python K/scripts/finish.py audit F OUT
 ```
 
 用 Inkscape 复开 master.svg 并查看 whole.png、detail.png 和 plates。核对连接处是否断线、露出方头、压过叶脉，故意断开处能否读成两簇。放大图看接头，整件图判断重心，不能按屏幕像素宣称实际尺寸。任何问题回到 compare 调框，不重抽原画。程序比较裁切前后的透明度、对位画布及复排像素。AUDIT_MATCH 仅说明可复排。交付 [文件表](production.md) 中的整件、分层、工艺记录和清单，另含试排比较、选择依据及局部图。登记入口的评审摘要在 fit.json，外部原画没有模型回执。保留 F 与原 J。只有像素模板时一律标审阅稿。
+
+## 4　v0.5 可见范围与重排
+
+先读 [整件检查](whole-object.md)。先用原始布局，再用相同原画比对重排，最后选底色。示例命令各用新目录。--reflow right 表示主形靠右，left 表示主形靠左，均不翻转或重绘。支持一个主形、一层可选的 pattern 延伸和一个可选配角。程序只排相邻画框，必须看实际的接头。多支交错用 --layout。
+
+```sh
+python K/scripts/finish.py compare F1 --main wave.png --accent boat.png --model straight
+python K/scripts/finish.py compare F2 --main wave.png --accent boat.png --model straight --reflow right
+python K/scripts/finish.py compare F3 --main wave.png --pattern current.png --accent boat.png --model straight --reflow right
+python K/scripts/finish.py compare F4 --from-job J --reflow right --colors "#F2E6CD" "#A9BFBE" "#172B40" --tails "#F2E6CD" "#D9E2E6" "#314864"
+```
+
+--colors 指定左端三色，--tails 对应右端三色。相同则纯色。手柄渐变保留在可编辑底色中。登记输入未手动指定时纳入原提案底色。--reflow 会明确取代原来画框，保留素材指纹。自定义 --box、--layout 不与自动重排混用。旧版任务先按原版 audit，重新交付时从 compare 开新试排。
+
+**每轮都看 visibility.json**。程序在每个试排窗口内比较同一款空柄与合成后的原比例画面，排除底色和阴影。单个 RGB 通道相差至少 24 计入显色，至少 55 计入强显色。每列有两点显色才算有效。间隔不超过四列合组，忽略少于四个有效列的组。active_pct 是有效列合计除以试排区长度，不把两印记之间的空白算进去。gap_px 是最大组间空隙。打包时对实际 whole.png 再测，写入 whole-check.json。
+
+- TOO_SMALL 表示有效列低于 34%。先检查 fit_px 和 aspect，短图受高度限制时继续加宽画框没有用。
+- DISCONNECTED 表示内空超过试排区的 18%，且超过最长组的 65%。优先移动或移除配角，保留自然停顿。
+- FAINT 表示显色面积低于 2.5% 或强显色低于 0.4%。先换底色或核实原画透明度。数值是屏幕筛查起点，不能当作审美得分或实际印刷要求。
+
+在 choice.json 的 review 里写 viewer、first_read、connection、material、accent_decision 和 decision。分别记录实际评审者、缩小时的第一眼、视觉接续、材质由何产生、是否要额外点缀及理由、accept / revise / reject。确认实看且选择 accept 才能打包。全部退回时给出最小改动，停止付费请求。预警触发 RECOMPOSE 时换新目录重排，最多尝试两轮离线修正再总结限制。不得把表现最好的失败候选充作定稿。
+
+只有用户看过本轮具体版面并明确要求保留刻意小标或大留白，才可在 exception 写对象。board 复制本轮 comparison 摘要，model 和 base 匹配选中项，approval 引用该次真实确认，reason 说明构图意图。不能代替用户批准，程序仅验证记录与版面匹配，空图不可豁免。其他情况保留 null。
+
+仅诊断已知方向、原像素比例、纯底平面稿可用 visibility.py。--origin 是裁图左上角在原 1106 × 1080 模板内的坐标。不得用于实拍、渐变、未知缩放或未经对齐的图。

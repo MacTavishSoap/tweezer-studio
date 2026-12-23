@@ -8,6 +8,12 @@
 2. 只能由已配置且获授权的图像工具绘制原创素材。Inkscape 完成排版、分层导出、复开。ImageMagick 7 负责测透明边界和图像比对。Python 仅执行随包编排与检查。禁用临时编程绘图、自动描摹、截图替代成品、手写 SVG 装饰、别的渲染器或偷偷换模型。缺软件或图像能力时停在相应阶段，不掩盖失败。
 3. 从上到下固定为直镊、海豚夹、金羽镊。只用原始模板和登记的像素试排区。用户图二已收录为 assets/product.jpg，代表整件目标。assets/three-models.png 是旧试排，只校验排版工具。先研究本次主题并提炼特征，再在审阅完成度时比较两者。不可用参考图的物体作素材。
 
+## 整件构图
+
+先读 references/whole-object.md。新任务 v0.5 的概念预演含整把镊子，供评审材质和空间。模板上真正交付的只有独立原画和底色。严禁用预演图顶替母稿。用户只要提案、只批准一张概念图或叫停生图时严格停在指定阶段。
+
+compare 之后先读 visibility.json，打开比较图再填 choice.json 中的 review。处理 TOO_SMALL、DISCONNECTED、FAINT 时必须保留原画，先用 --reflow left 或 right 另存试排。可用 --tails 试渐变，同时核对有无点缀。两轮都不行就解释缺口，禁止拉伸、重复堆素材、改阈值、自动重画或自批例外。无法看图就只交候选。新稿须用 finish.py pack。复开后核对 whole-check.json 和实图，检查接头、是否像贴标、是否仍符合整件概念。
+
 ## 操作和验收
 
 已有获准的透明原画直接按 references/finish.md 执行 finish.py compare，跳过生图流程。只有截图或提示词时禁止用旧图冒充。新主题按 references/production.md 调用 workflow.py。先 new，按 references/art-direction.md 填本题证据和 D1/D2/D3，到 explore 比较画法。选定画法后做 A/B/C 的布局与逐层指令。运行 plan 预览全部图层，授权后才按单项 ticket、调用已配置工具、record。概念实际看图后填写审美表并 review，允许全部退回。仅 accept 可 select，逐层重复交接。独立素材不附整张概念图。未授权的服务不得接触用户参考图。拿到登记素材后按 references/finish.md 做 compare --from-job，实看候选再写 choice.json。真实交付依次用 finish.py pack、workflow.py verify 和 finish.py audit。验收时从已登记原画在 Inkscape 复排，并核对 AUDIT_MATCH。失败给出停在哪一步、原因、已保留文件、可执行的恢复命令。不允许旧版脚本、拼图或重写回执绕过核对。

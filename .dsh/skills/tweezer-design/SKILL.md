@@ -13,6 +13,8 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 **已有原画时直接进入第 5 步。** 用户认可现成画稿时保留原件，跳过重新调研、生图和模拟回执。若只有认可的文字，没有透明原画，明确缺什么，禁止以旧样图冒充。
 
+先读 [整件设计与退稿案例](references/whole-object.md)。判断底色、印刷图案和工艺怎样共同形成产品印象。先设计整件，再拆必要的可移动单元。单独原画通过不等于产品通过。
+
 ## 2　由主题决定风格
 
 先读 [艺术指导](references/art-direction.md) 和 [运行手册](references/production.md)。用 workflow.py new 创建任务。先打开用户参考或调研当前主题，记录来源、看到了什么、怎样重新画和舍弃什么。没有证据的地方标为假设。还没有写出本次主题的视觉特征前，不看旧图册或带画风的示例。禁止把旧案例中的色板、题材与简化要求默认为用户偏好。
@@ -31,4 +33,4 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 ## 5　实际交付
 
-按 [成图选配与交接](references/finish.md) 运行 finish.py compare。实看每款的三个底色，先评主图，再决定是否需要独立花纹、点缀、配角或局部工艺。五项都要决策，可以省略。把款型和取舍写进 choice.json。执行 finish.py pack、workflow.py verify、finish.py audit。复开 master.svg，实看 whole.png、detail.png 和分层接头。未达标另开试排目录，优先只动位置、底色或素材取舍。交整件、分层母稿、独立透明原画、对位层、工艺意图与清单。内置模板只交二维审阅稿。旧批次见 [兼容说明](references/run.md)。阻断时说明原因、保留路径和恢复命令。
+按 [成图选配与交接](references/finish.md) 运行 finish.py compare。先查 visibility.json，主角过小、间隔失衡、显色不足时用同一原画重排。实看每款的三个底色，先评主图，再决定是否需要独立花纹、点缀、配角或局部工艺。五项都要决策，可以省略。把款型和取舍写进 choice.json 并填 review。遇到 RECOMPOSE 不能交付或自行批准例外。执行 finish.py pack、workflow.py verify、finish.py audit。复开 master.svg，实看 whole.png、detail.png 和分层接头。未达标另开试排目录，优先只动位置、底色或素材取舍。交整件、分层母稿、独立透明原画、对位层、工艺意图与清单。内置模板只交二维审阅稿。旧批次见 [兼容说明](references/run.md)。阻断时说明原因、保留路径和恢复命令。

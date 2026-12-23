@@ -1,6 +1,12 @@
-# 造景贴纸镊子设计工作室 · v0.4.0
+# 造景贴纸镊子设计工作室 · v0.5.0
 
 DSH 项目版。内含直镊、海豚夹、金羽镊三款固定底图、图例、完整 brief 样本、工具安装指引、离线套版基准和交付核对程序。默认不发起任何图像请求。
+
+## 已有失败稿，先这样交给 DSH
+
+> 按 AGENTS.md 读取新版流程。只用已有的独立透明原画，不生图。找到这批神奈川原任务和素材，先按原位套版，再试主浪独立、主浪与船靠近、有延伸水纹时加上延伸三种构图，保持同款同底比较。只用真实存在的素材。先看整把，再打开 visibility.json 对照。遇到 RECOMPOSE 说明是比例、间距还是色底问题，最多重排两轮。全部不行就退回，别替我批准例外。保留最好的整件供我看，不许直接宣称定稿。
+
+[整件案例与退稿依据](.dsh/skills/tweezer-design/references/whole-object.md) · [重排与渐变操作](.dsh/skills/tweezer-design/references/finish.md)。更新后先重新 qualify。默认阈值可在后续开发中用认可样本校准。两图相隔再远也不会把中间的空白算作有效覆盖。图片比例没对齐时不要直接测截图。
 
 ## 已有满意的原画
 
@@ -8,7 +14,7 @@ DSH 项目版。内含直镊、海豚夹、金羽镊三款固定底图、图例�
 
 > 读取 AGENTS.md 和成图选配手册。使用 jobs/input/wave.png 作为唯一主画，主题神奈川，不要调用生图。离线试三款三色，保住浪爪负形。看完整件选一个，判断是否还需要独立花纹、点缀、图案或特殊工艺。先给我看最推荐的一款和备选底色。交付母稿、分层和复排结果。没有看到原画就说明缺口，不要虚构。
 
-[成图选配手册](.dsh/skills/tweezer-design/references/finish.md) 包括外部原画、已登记批次和自定布局三种入口。完成下文工具校准后，可手动执行以下命令。必须在 compare 后实看并填写 choice.json 才能继续。F 和 OUT 代指试排和交付目录。
+[成图选配手册](.dsh/skills/tweezer-design/references/finish.md) 包括外部原画、已登记批次和自定布局三种入口。完成下文工具校准后，可手动执行以下命令。必须在 compare 后实看，并检查 visibility.json、填写 choice.json 和其中的 review 才能继续。F 和 OUT 代指试排和交付目录。
 
 ```powershell
 $K = ".dsh/skills/tweezer-design"
@@ -31,7 +37,7 @@ py -3 "$K/scripts/finish.py" audit jobs/fit-01 jobs/out-01
 新目录中执行下列命令。已有本地项目时见后文的升级方式。
 
 ```powershell
-git clone .\tweezer-studio-v0.4.0.bundle tweezer-studio
+git clone .\tweezer-studio-v0.5.0.bundle tweezer-studio
 cd tweezer-studio
 dsh
 ```
@@ -94,7 +100,7 @@ py -3 "$K/scripts/workflow.py" plan jobs/offline-01
 
 ## 交付检查
 
-操作前可用 `git diff --exit-code v0.4.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，F、OUT 换成实际绝对路径。必须保留试排 F，登记任务另保留完整 J，先完成该克隆的 qualify。
+操作前可用 `git diff --exit-code v0.5.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，F、OUT 换成实际绝对路径。必须保留试排 F，登记任务另保留完整 J，先完成该克隆的 qualify。
 
 ```powershell
 py -3 "$K/scripts/workflow.py" verify OUT
@@ -109,11 +115,11 @@ py -3 "$K/scripts/finish.py" audit F OUT
 
 ```powershell
 git status --short
-git fetch ..\tweezer-studio-v0.4.0.bundle tag v0.4.0
-git merge --ff-only v0.4.0
+git fetch ..\tweezer-studio-v0.5.0.bundle tag v0.5.0
+git merge --ff-only v0.5.0
 ```
 
-若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.4 v0.4.0` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
+若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.5 v0.5.0` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
 
-- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。v0.3.0 新增艺术方向探索、提示词回归和审美评审。v0.4.0 加入透明原画试排、比色与取舍。旧 examples 仅作回归。
+- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。v0.3.0 新增艺术方向探索、提示词回归和审美评审。v0.4.0 加入透明原画试排、比色与取舍。v0.5.0 加入整件预演、可见范围检测、重排和渐变。旧 examples 仅作回归。
 - 设计变化用独立分支，每次记录一个变量、盲评理由与打样反馈。jobs、.cache、私有参考和本地密钥默认忽略。重要批次另行备份，只有获准保留的内容才进版本库。

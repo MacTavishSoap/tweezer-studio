@@ -69,13 +69,23 @@ def clean(text):
     insist(not match,"技术字段混入绘画描述 "+(match.group() if match else ""))
     return text
 
-def asset(v,l):
+def asset(v,l,fit=False):
     # An asset is a standalone art order. Never inherit the entire scene or siblings.
     spec=l["illustration"]
     words(spec,SECTIONS)
     lines=[spec["opening"].strip()]
     for key in SECTIONS[1:]:
         lines.extend((key.replace("_"," ").upper(),spec[key].strip()))
+    if fit and not l.get("locked_sha256"):
+        w,h=l["box"][2:]
+        if l.get("turn",0)%180:w,h=h,w
+        shape=("wide" if w>=h else "tall")
+        note=(f"Visible painted silhouette about {max(w,h)/min(w,h):.1f} times as {shape} as "
+              +("high" if w>=h else "wide")+". Measure the ink itself, excluding transparent padding. "
+              "Achieve the proportion by composing the drawing, never by stretching it.")
+        if l["role"] in ("graphic","pattern") and max(w,h)>=4*min(w,h):
+            note+=" Keep a strong focal mass. Develop its own contours into a long, legible taper. Avoid a compact badge in empty space."
+        lines[lines.index("COMPOSITION")+1]+="\n"+note
     prompt=clean("\n\n".join(lines))
     insist(re.search("transparent background|transparent backdrop|透明背景|透明底",spec["output"],re.I),
            l["id"]+" 必须明确要求透明输出")
@@ -93,7 +103,7 @@ def asset(v,l):
                l["id"]+" 已认可提示词发生变化，另开批次再改")
     return prompt
 
-def concept(b,v):
+def concept(b,v,model=None):
     r=chosen(b)
     # No layer exclusions, factory tolerances or revision notes belong in the whole image.
     parts=[b["theme"],"ART DIRECTION",r["medium"],*b["art"]["identity"],
@@ -102,6 +112,26 @@ def concept(b,v):
            "QUALITY",b["style"]["texture"],"AVOID",b["avoid"],
            "OUTPUT","One horizontal surface illustration on "+b["surface"]["color"]+
            ". No product, lettering, layout guides, frame or cast shadows."]
+    if model:
+        from registered import MODELS
+        u,y,rgt,vbottom=MODELS[model]["bounds"]
+        shape={"straight":"straight needle-point","dolphin":"curved dolphin-tip",
+               "golden-feather":"angled precision-tip"}[model]
+        surface=b["surface"]
+        # Concept is for evaluating a material and a composition. Never use it as production art.
+        appearance=surface.get("appearance") or "Even, soft lighting, accurate printed color, natural finish."
+        parts=parts[:-2]+[
+            "WHOLE OBJECT",f"Show ONE complete {shape} sticker tweezer, horizontal, slender "
+            f"({(rgt-u)/(vbottom-y):.1f}:1 overall), closed metal point at left, rounded broad end at right. "
+            "A close product photograph with the entire object in frame. Show the decorated face clearly. "
+            "Neutral plain paper background. No captions, accompanying objects, logo or montage.",
+            "SURFACE",surface["color"],surface["balance"],appearance,
+            "Layout on the actual handle. One connected visual gesture with changing scale, "
+            "not two small emblems floating far apart. Preserve breathing room around the gesture."]
+        for item in v["layers"]:
+            x0,y0,w,h=item["box"]
+            parts.append(f'{item["draw"]} Placement along the full length from the tip: '
+                         f'{100*(x0-u)/(rgt-u):.0f}% to {100*(x0+w-u)/(rgt-u):.0f}%.')
     return clean("\n".join(parts))
 
 def valid_roles(v):
@@ -111,7 +141,7 @@ def valid_roles(v):
     return ("base" not in roles and bool(roles & {"graphic","pattern"}) and
             (len(layers)>1 or (isinstance(why,str) and len(why.strip())>=6)))
 
-def validate(b,refs):
+def validate(b,refs,fit=False):
     research(b,refs)
     route=chosen(b)
     samples=[]
@@ -121,7 +151,7 @@ def validate(b,refs):
         concept(b,v)
         for layer in layers:
             insist(layer["direction_id"]==route["id"],"素材仍指向其他艺术方向，检查画法后再编译")
-            prompt=asset(v,layer)
+            prompt=asset(v,layer,fit)
             samples.append({"variant":v["id"],"id":layer["id"],"prompt":prompt,
                             "sha256":hashlib.sha256(prompt.encode()).hexdigest()})
     return samples

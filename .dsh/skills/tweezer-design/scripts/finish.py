@@ -2,6 +2,7 @@
 import argparse, math, base64, colorsys, copy, re, shutil, sys, tempfile, subprocess
 from pathlib import Path
 from xml.etree import ElementTree as ET
+import visibility as vis
 import studio as st
 import workflow as wf
 from studio import BASE, check, digest, read, save, pic, run, tag
@@ -66,6 +67,34 @@ def safe_layer(ident,role,box,turn,sha):
     check(isinstance(box,list) and len(box)==4 and all(type(x) in (float,int) and math.isfinite(x) for x in box)
           and min(box[2:])>0 and turn in (0,90,180,270),"试排画框或旋转角度异常")
     return dict(id=ident,role=role,box=box,turn=turn,sha256=sha)
+
+def cluster(placed,model,hero,side):
+    # Honour real ink ratios. Do not force a distant secondary into the far end of a preset box.
+    a=next(l for l in placed if l["id"]==hero)
+    trail=next((l for l in placed if l!=a and l["role"]=="pattern"),None)
+    others=[l for l in placed if l not in (a,trail)]
+    check(len(others)<=1,"自动重排支持主图、延伸纹样和一枚配角。复杂接头请用 --layout")
+    b=others[0] if others else None
+    mx,my,w,h={"straight":(489,365,500,43),"dolphin":(432,530,552,44),
+               "golden-feather":(555,688,397,32)}[model]
+    def resize(layer,height,limit):
+        if layer is None:return 0,0
+        r=layer["aspect"]
+        length=min(height*r,limit)
+        return length,length/r
+    bw,bh=resize(b,h*.53,w*.21)
+    tw,th=resize(trail,h*.58,w*.36)
+    gap=round(h*.48) if b else 0
+    aw,ah=resize(a,h,w-bw-gap-tw)
+    total=aw+tw+gap+bw
+    left=mx+(w-total)*(.77 if side=="right" else .23)
+    for layer,dx,width,height,baseline in ((a,0,aw,ah,.5),(trail,aw,tw,th,.8),(b,aw+tw+gap,bw,bh,.76)):
+        if layer is None:continue
+        x=left+(total-dx-width if side=="right" else dx)
+        y=my+(h-height)*baseline
+        layer["box"]=[round(k,4) for k in (x,y,width,height)]
+        layer["fit_px"]=[round(width,1),round(height,1)]
+        check(box_in_window(layer["box"],MODELS[model]["window"]),"重排后越界，请使用自定义画框")
 
 def prepare(args,d):
     layers=[]
@@ -137,6 +166,23 @@ def prepare(args,d):
     bins=palette(artdir/(hero+".png"))
     draft.update(main=hero,assets=stats,dominant_colors=bins[:6],bases=options(bins,args.colors),
                  template=INDEX["sha256"],models={})
+    draft["format"]="0.5.0"
+    if args.from_job and not args.colors:
+        suggested=draft["proposed_base"].upper()
+        if suggested not in [o["color"] for o in draft["bases"]]:
+            nearest=min(range(3),key=lambda n:abs(light(draft["bases"][n]["color"])-light(suggested)))
+            codes=[o["color"] for o in draft["bases"]]
+            codes[nearest]=suggested
+            draft["bases"]=options(bins,codes)
+    tails=getattr(args,"tails",None)
+    if tails:
+        for b,t in zip(draft["bases"],tails):
+            check(re.fullmatch("#[a-fA-F0-9]{6}",t),"尾色须为 #RRGGBB")
+            b["tail"]=t.upper()
+    reflow=getattr(args,"reflow",None)
+    if reflow:
+        check(not args.layout and not args.box,"自定义画框不能同时自动重排")
+        draft["reflow"]=reflow
     for model in ([args.model] if args.model else MODELS):
         placed=[]
         for index,(i,r,p,box,turn) in enumerate(layers):
@@ -158,14 +204,33 @@ def prepare(args,d):
             l=safe_layer(i,r,box,rot,stats[i]["sha256"])
             if rot%180:w,h=h,w
             factor=min(box[2]/w,box[3]/h)
+            l["aspect"]=w/h
             l["fit_px"]=[round(w*factor,1),round(h*factor,1)]
             placed.append(l)
+        if reflow:cluster(placed,model,hero,reflow)
+        window=MODELS[model]["window"]
+        span=max(x for x,y in window)-min(x for x,y in window)
+        capacity=sum(l["fit_px"][0] for l in placed)
+        if capacity<.34*span:
+            print(model,"素材宽度合计上限约",round(capacity),"px。常规整件至少还缺",
+                  math.ceil(.34*span-capacity),"px 的可见延伸，先检查相同比例的长形原画。")
         draft["models"][model]=placed
     return draft
+
+def paint(defs,option,ident):
+    color=option["color"]
+    if option.get("tail",color)==color:return color
+    # Pure vector ground, no artwork synthesized. Direction is left (tip) to right (tail).
+    g=ET.SubElement(defs,tag("linearGradient"),{"id":ident,"x1":"0%","x2":"100%","y1":"0%","y2":"0%"})
+    for offset,c in (("0%",color),("100%",option["tail"])):
+        ET.SubElement(g,tag("stop"),{"offset":offset,"stop-color":c})
+    return "url(#"+ident+")"
 
 def page(d,plan,model,color):
     check(plan["template"]==INDEX["sha256"]==TEMPLATE_SURFACES["source_sha256"],"模板版本不同")
     root=sheet([model])
+    option=next(b for b in plan["bases"] if b["color"]==color)
+    color=paint(root.find(tag("defs")),option,"ground-fade")
     ground=ET.SubElement(root,tag("g"),{"id":"td-ground",INK+"groupmode":"layer",INK+"label":"底色 · 示意"})
     ET.SubElement(ground,tag("path"),{"d":TEMPLATE_SURFACES[model],"fill":color})
     for l in plan["models"][model]:
@@ -203,7 +268,7 @@ def board(d,plan):
             group=ET.SubElement(root,tag("g"),{"transform":f"translate(-20 {n*row+row/2-center})","clip-path":"url(#"+prefix+")"})
             for original in single.findall(tag("g")):
                 g=copy.deepcopy(original)
-                if g.get("id")=="td-ground":g[0].set("fill",option["color"])
+                if g.get("id")=="td-ground":g[0].set("fill",paint(defs,option,prefix+"-fade"))
                 if g.get("clip-path"):g.set("clip-path","url(#safe-"+model+")")
                 g.set("id",prefix+"-"+g.get("id"))
                 if g[0].get("id"):g[0].set("id",prefix+"-"+g[0].get("id"))
@@ -213,9 +278,31 @@ def board(d,plan):
         svg=Path(tmp)/"board.svg"
         st.write_svg(svg,root)
         run([find("inkscape"),svg,"--export-area-page","--export-width=2080","--export-filename="+str(d/"comparison.png")])
-    save(d/"choice.json",dict(comparison=digest(d/"comparison.png"),plan=digest(d/"fit.json"),
+        def readboard(name):
+            st.write_svg(svg,root)
+            dest=Path(tmp)/name
+            run([find("inkscape"),svg,"--export-area-page","--export-dpi=96","--export-filename="+str(dest)])
+            return vis.pixels(dest,1040,height)
+        raw=readboard("actual.png")
+        for g in root.iter(tag("g")):
+            if "-td-art-" in g.get("id",""):g.set("display","none")
+        blank=readboard("blank.png")
+        measures={}
+        n=0
+        for key in plan["models"]:
+            _,y,_,v=MODELS[key]["bounds"]
+            measures[key]={}
+            for b in plan["bases"]:
+                metrics=vis.scan(key,raw,1040,(20,(y+v)//2-n*row-row//2),blank)
+                measures[key][b["color"]]=metrics
+                print(key,b["color"],vis.summary(metrics))
+                for code in metrics["issues"]:print("  "+vis.ADVICE[code])
+                n+=1
+    save(d/"visibility.json",measures)
+    save(d/"choice.json",dict(visibility=digest(d/"visibility.json"),comparison=digest(d/"comparison.png"),plan=digest(d/"fit.json"),
         model="",base="",why_model="",why_base="",graphic="",pattern="",accent="",craft="flat",
-        targets=[],why_craft="",observed=""))
+        targets=[],why_craft="",observed="",review=dict(viewer="",first_read="",connection="",
+        material="",accent_decision="",decision="pending"),exception=None))
 
 def compare(args):
     j=args.job.resolve()
@@ -246,6 +333,8 @@ def main():
     a.add_argument("--box",type=int,nargs=4)
     a.add_argument("--colors",nargs=3)
     a.add_argument("--demo",action="store_true")
+    a.add_argument("--reflow",choices=["left","right"])
+    a.add_argument("--tails",nargs=3)
     for cmd in ("pack","audit"):
         p=sub.add_parser(cmd)
         p.add_argument("job",type=Path)
@@ -257,7 +346,7 @@ def main():
     elif args.cmd=="pack":
         pack(args.job.resolve(),args.out.resolve(),env)
     else:
-        wf.audit(args.job.resolve(),args.out.resolve(),env,builder=pack)
+        wf.audit(args.job.resolve(),args.out.resolve(),env,builder=lambda j,o,e:pack(j,o,e,replay=True))
 
 def decision(d):
     plan=read(d/"fit.json")
@@ -275,11 +364,20 @@ def decision(d):
     check(c["craft"] in ("flat","spot-review") and isinstance(targets,list) and
           len(targets)==len(set(targets)) and set(targets)<=ids and bool(targets)==(c["craft"]=="spot-review"),
           "工艺对象须与独立层一致，平印留空")
+    if plan.get("format")=="0.5.0":
+        check(c.get("visibility")==digest(d/"visibility.json"),"判读数据改变，重新 compare")
+        m=read(d/"visibility.json")[c["model"]][c["base"]]
+        vis.enforce(m,c)
+        review=c["review"]
+        check(review["decision"]=="accept","需先审阅整件并明确 accept，允许全部退回")
+        st.required(review,"viewer first_read connection material accent_decision")
     return plan,c,layers
 
-def pack(d,out,env):
+def pack(d,out,env,replay=False):
     check(not out.exists(),"请指定新交付目录")
     plan,c,layers=decision(d)
+    current=plan.get("format")=="0.5.0"
+    check(current or replay,"旧试排仅支持 audit，重新 compare 后才能交付")
     model=c["model"]
     root=page(d,plan,model,c["base"])
     out.parent.mkdir(parents=True,exist_ok=True)
@@ -300,13 +398,27 @@ def pack(d,out,env):
             shutil.copyfile(d/"art"/(i+".png"),bundle/"art"/(i+".png"))
             inputs.append(dict(id=i,sha256=layer["sha256"]))
         stats=wf.render(root,tmp,bundle,ids,model,c["targets"],c["craft"],c["why_craft"])
+        if current:
+            ground=copy.deepcopy(root)
+            for g in ground.findall(tag("g")):
+                if g.get("id","").startswith("td-art-"):ground.remove(g)
+            x,y,u,v=MODELS[model]["bounds"]
+            wf.export(ground,tmp,tmp/"base.png",area=f"{x-12}:{y-12}:{u+12}:{v+12}")
+            w,h=pic(bundle/"whole.png")[:2]
+            metric=vis.scan(model,vis.pixels(bundle/"whole.png",w,h),w,(x-12,y-12),vis.pixels(tmp/"base.png",w,h))
+            vis.enforce(metric,c)
+            save(bundle/"whole-check.json",metric)
+            shutil.copyfile(d/"visibility.json",bundle/"visibility.json")
         x,y,u,v=MODELS[model]["bounds"]
         left=max(x,min(l["box"][0] for l in layers)-30)
         right=min(u+8,max(l["box"][0]+l["box"][2] for l in layers)+30)
         run([find("inkscape"),bundle/"master.svg",f"--export-area={left}:{y-6}:{right}:{v+6}",
              "--export-width=2200","--export-filename="+str(bundle/"detail.png")])
+        surface=dict(color=c["base"],finish=c["craft"])
+        selected=next(o for o in plan["bases"] if o["color"]==c["base"])
+        if "tail" in selected:surface["tail"]=selected["tail"]
         save(bundle/"layout.json",dict(origin="fit",source=plan["kind"],theme=plan["theme"],model=model,
-             surface=dict(color=c["base"],finish=c["craft"]),variant=dict(layers=layers,finish_on=c["targets"]),
+             surface=surface,variant=dict(layers=layers,finish_on=c["targets"]),
              visible_bounds=stats,clip_checks=clips,toolchain=env["stamp"]["toolchain"],inputs=inputs))
         for name in ("comparison.png","fit.json","choice.json"):
             shutil.copyfile(d/name,bundle/name)

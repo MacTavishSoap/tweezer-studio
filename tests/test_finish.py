@@ -32,9 +32,19 @@ class Fit(unittest.TestCase):
         cmd("finish","compare","bad","--demo","--model","straight","--box",0,0,10,10,bad="越界")
         self.assertFalse(Path("bad").exists())
 
+    def test_badge(self):
+        d=Path("badge")
+        cmd("finish","compare",d,"--demo","--model","straight","--box",550,380,92,16)
+        c=read(d/"choice.json")
+        c.update(model="straight",base=read(d/"fit.json")["bases"][0]["color"],why_base="a",why_model="b",
+                 graphic="a",pattern="b",accent="c",why_craft="f",observed="a")
+        save(d/"choice.json",c)
+        cmd("finish","pack",d,"not-allowed",bad="TOO_SMALL")
+        self.assertFalse(Path("not-allowed").exists())
+
     def test_fit(self):
         d=Path("trial")
-        cmd("finish","compare",d,"--demo")
+        cmd("finish","compare",d,"--demo","--tails","#DADFF0","#EDEADD","#FAF6F0")
         plan=read(d/"fit.json")
         self.assertEqual((len(plan["models"]),len(plan["bases"])),(3,3))
         cmd("finish","pack",d,"out",bad="实看")
@@ -46,7 +56,13 @@ class Fit(unittest.TestCase):
         cmd("finish","pack",d,"out",bad="工艺对象")
         c["targets"]=["main"]
         save(d/"choice.json",c)
+        cmd("finish","pack",d,"out",bad="accept")
+        c["review"].update(viewer="offline fixture",first_read="test",connection="test",material="test",
+                           accent_decision="test",decision="accept")
+        save(d/"choice.json",c)
         cmd("finish","pack",d,"out")
+        self.assertIn("linearGradient",Path("out/master.svg").read_text(encoding="utf-8"))
+        self.assertFalse(read(Path("out/whole-check.json"))["issues"])
         self.assertTrue(Path("out/process/target-td-art-main.png").is_file())
         self.assertIn("AUDIT_MATCH",cmd("finish","audit",d,"out"))
         (d/"comparison.png").write_bytes(b"bad")
