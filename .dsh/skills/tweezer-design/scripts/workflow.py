@@ -3,6 +3,7 @@ import argparse, datetime, hashlib, json, re, shutil, sys, subprocess, tempfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import studio as st
+import art
 from studio import BASE, read, save, check, digest, required, pic, tag, run
 from registered import MODELS,INDEX,INK
 from toolchain import find
@@ -15,12 +16,18 @@ def start(args):
     args.template=None
     st.start(args)
     j=args.job
+    manifest=read(j/"input.json")
+    manifest["workflow"]="0.3.0"
+    save(j/"input.json",manifest)
     b=read(j/"brief.json")
+    b["art"]=art.empty()
     b["profile"]=read(BASE/"profile.json")
     b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat")
     for v in b["variants"]:
         v["layers"][0]["join"]=""
         v["layers"].append(dict(id="support",role="secondary",box=[],draw="",join=""))
+        for l in v["layers"]:
+            l.update(art.layer_fields())
         v["finish_on"]=[]
     save(j/"brief.json",b)
 
@@ -55,6 +62,24 @@ def validate(j):
               and bool(spots)==(s["finish"]=="spot-review"),"工艺对象必须匹配本案独立层，平印填 []")
     return m,b
 
+def modern(m):
+    return m.get("workflow")=="0.3.0"
+
+def preview(j):
+    m,b=validate(j)
+    out=j/"plans"/st.jobkey(j)
+    if modern(m):
+        report=dict(stage="PREVIEW_ONLY",generation_calls=0,route=art.chosen(b)["id"],
+                    layers=art.validate(b,m["references"]))
+        existing=out/"layers-preview.json"
+        if existing.exists():
+            check(read(existing)==report,"原始编译结果与新程序不同，另开版本")
+        save(existing,report)
+        save(out/"directions.json",art.explore(b,m["references"]))
+        print("PREVIEW_ONLY",existing)
+    st.plan(j)
+    print("PLAN_ONLY · 未调用生图工具")
+
 def plans(j):
     m,b=validate(j)
     key=st.jobkey(j)
@@ -62,11 +87,28 @@ def plans(j):
     tasks=st.plan(j,write=False)
     expected=dict(key=key,mode=m["mode"],target=b["profile"]["renderer"],tasks=tasks)
     check(read(d/"concepts.json")==expected and read(d/"brief.json")==b,"提示词或 brief 发生变化，请重新 plan")
+    if modern(m):
+        view=read(d/"layers-preview.json")
+        check(view["layers"]==art.validate(b,m["references"]),"分层预览已变动，请另开版本")
     return m,b,d,tasks
+
+def review(j,name,approve=False):
+    task,rec=receipt(j,name)
+    folder=j/"plans"/st.jobkey(j)/"reviews"
+    path=folder/(name+".json")
+    check(path.is_file(),"请填写该概念的审美评审 "+str(path))
+    form=read(path)
+    result=art.grade(form,task,rec)
+    if approve:
+        check(result["decision"]=="accept","审美未通过，不能选择或分层。允许全部退回")
+    return result
 
 def selection(j):
     data=read(j/"selection.json")
     check(data==st.choose(j,data["variant"],data["reason"],write=False),"入选概念或任务被修改，请重新校验")
+    if modern(read(j/"input.json")):
+        key=review(j,data["variant"],True)
+        check(key==read(j/"selected-review.json"),"已选评审发生变化，重新确认入选")
     return data
 
 def task_info(j,name):
@@ -83,7 +125,7 @@ def task_info(j,name):
         receipt(j,data["variant"])
         task=next((t for t in data["tasks"] if t["id"]==name),None)
         check(task,"请选择 selection.json 中的素材 ID")
-        refs=[task["reference"]] if profile["send_refs"] else []
+        refs=[task["reference"]] if profile["send_refs"] and task["reference"] else []
         stage="layer"
     data=dict(id=name,stage=stage,profile=profile,output=task["output"],prompt=task["prompt"],
               prompt_sha256=hash_text(task["prompt"]),attached={r:digest(j/r) for r in refs},
@@ -122,6 +164,10 @@ def receipt(j,name,args=None):
     rec=read(path)
     check(rec["requested_sha256"]==digest(t) and rec["asset_sha256"]==digest(p)
           and rec["model"]==task["profile"]["renderer"],"返回素材或请求已变化，保留原版，另开批次")
+    if args and task["stage"]=="concept" and modern(read(j/"input.json")):
+        target=t.parent.parent/"reviews"/(name+".json")
+        save(target,art.form(task,rec))
+        print("REVIEW_REQUIRED",target)
     return task,rec
 
 def export(root,tmp,out,layer=None,area=None):
@@ -185,6 +231,9 @@ def pack(j,out,env):
             roles=b["product"],variant=variant,visible_bounds=stats,toolchain=env["stamp"]["toolchain"],
             inputs=[dict(id=t["id"],sha256=r["asset_sha256"],prompt=t["prompt_sha256"],model=r["model"],
                          version=r["version"],seed=r["seed"]) for t,r in inputs]))
+        if modern(m):
+            save(bundle/"review-summary.json",dict(direction=art.chosen(b)["title"],
+                aesthetic=read(j/"selected-review.json"),technical=report["status"]))
         save(bundle/"manifest.json",dict(state="REVIEW_ONLY",production_ready=False,files=files(bundle)))
         bundle.rename(out)
     print("REVIEW_ONLY · 请实际审阅整件及分层，未经实物验证",out)
@@ -228,7 +277,7 @@ def audit(j,out,env):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
-    for cmd in ("new","plan","ticket","record","select","pack","verify","audit"):
+    for cmd in ("new","benchmark","explore","plan","ticket","record","review","select","pack","verify","audit"):
         a=sub.add_parser(cmd)
         a.add_argument("job",type=Path)
         if cmd=="new":
@@ -242,6 +291,8 @@ def main():
                 a.add_argument("--version")
                 a.add_argument("--seed",type=int)
                 a.add_argument("--revised",type=Path)
+        elif cmd=="review":
+            a.add_argument("variant",choices=list("ABC"))
         elif cmd=="select":
             a.add_argument("variant",choices=list("ABC"))
             a.add_argument("--reason",required=True)
@@ -250,18 +301,42 @@ def main():
     a=p.parse_args()
     j=a.job=a.job.resolve()
     if a.action=="verify":return verify(j)
+    if a.action=="benchmark":
+        a.template=None
+        a.model="straight"
+        a.theme="神奈川 · 金线夜潮"
+        a.ref=[]
+        start(a)
+        case=BASE/"cases/kanagawa"
+        shutil.copyfile(case/"straight.json",j/"brief.json")
+        preview(j)
+        _,_,d,_=plans(j)
+        samples=read(d/"layers-preview.json")["layers"]
+        item=next(t for t in samples if t["id"]=="crest" and t["variant"]=="A")
+        check(item["prompt"]==(case/"approved.txt").read_text(encoding="utf-8").strip(),"获认可提示词与当前编译结果不符")
+        print("PROMPT_MATCH · 神奈川主浪原文一致。已检查",len(samples),"个图层的专属词，未调用生图。")
+        return
     if a.action=="new":return start(a)
-    if a.action=="plan":
-        validate(j)
-        st.plan(j)
-        print("PLAN_ONLY · 未调用工具生图。观察软件和模型能力后再发单")
+    if a.action=="explore":
+        m=read(j/"input.json")
+        check(modern(m),"旧批次请保留原版，另起 v0.3 任务")
+        path=j/"plans"/st.jobkey(j)/"directions.json"
+        save(path,art.explore(read(j/"brief.json"),m["references"]))
+        print("DIRECTIONS_ONLY",path)
+        return
+    if a.action=="plan":return preview(j)
+    if a.action=="review":
+        print(json.dumps(review(j,a.variant),ensure_ascii=False))
         return
     env=require()
     if a.action=="ticket": ticket(j,a.id)
     if a.action=="record": receipt(j,a.id,a)
     if a.action=="select":
         receipt(j,a.variant)
+        result=review(j,a.variant,True) if modern(read(j/"input.json")) else None
         st.choose(j,a.variant,a.reason)
+        if result:
+            save(j/"selected-review.json",result)
     if a.action=="pack": pack(j,a.output.resolve(),env)
     if a.action=="audit": audit(j,a.output.resolve(),env)
 

@@ -1,0 +1,274 @@
+{
+  "theme": "纸灯夜行",
+  "evidence": [
+    "折纸在透光弯折处呈现相邻明暗面。"
+  ],
+  "style": {
+    "form": "压扁椭圆，折角应和。",
+    "color": "茄紫、珊瑚、杏黄",
+    "composition": "一大一小。",
+    "texture": "折线透光，边缘有极轻的压印。",
+    "grammar": "折面亮边错开。"
+  },
+  "transfer": "让弯折处漏出浅色。",
+  "avoid": "写实灯泡、黑描边、字样、硬投影。",
+  "geometry": "金羽镊中段承载主体。",
+  "product": {
+    "pattern": "透光折线",
+    "accent": "折角纸签",
+    "base": "浅藕色",
+    "graphic": "纸灯",
+    "craft": "平印，折边待样。"
+  },
+  "surface": {
+    "color": "#ECD6D3",
+    "balance": "温暖的暗亮变化",
+    "silhouette": "中央一条亮缝",
+    "detail": "折面交界",
+    "omit": "密处合并暗纹",
+    "finish": "flat"
+  },
+  "profile": {
+    "planner": "dsh-current",
+    "renderer": "Image 2.6",
+    "provider": "unverified",
+    "version": null,
+    "size": null,
+    "quality": null,
+    "seed": null,
+    "image_input": null,
+    "alpha_output": null,
+    "send_refs": false
+  },
+  "art": {
+    "sources": [
+      {
+        "kind": "hypothesis",
+        "source": "夜行纸灯的主题推演，尚无外部参考",
+        "observed": "折纸在透光弯折处呈现相邻明暗面。",
+        "transfer": "用透色的重复折面代替写实灯笼。",
+        "discard": "不加街道、人群、牌匾。"
+      }
+    ],
+    "identity": [
+      "薄纸受光处颜色较浅，相邻折面向暗处递进。",
+      "松软的边角与紧绷的折线相互衬托。"
+    ],
+    "freedom": [
+      "灯身倾角、折面数量和挂饰距离可变。"
+    ],
+    "routes": [
+      {
+        "id": "D1",
+        "title": "纸火",
+        "medium": "手工套印的薄纸透光感。",
+        "mark": "折面交界留出不均匀的细缝。",
+        "rhythm": "暗、明、暗三次错位。",
+        "palette": "茄紫、珊瑚红和杏黄。"
+      },
+      {
+        "id": "D2",
+        "title": "流苏",
+        "medium": "织绣缎面。",
+        "mark": "短针变长针，用针向代替明暗。",
+        "rhythm": "先收拢，后松散下坠。",
+        "palette": "莓红与焦糖色。"
+      },
+      {
+        "id": "D3",
+        "title": "风窗",
+        "medium": "皮影镂空。",
+        "mark": "菱形透孔间保留有韧性的纸桥。",
+        "rhythm": "内外轮廓以反拍呼应。",
+        "palette": "乌褐与透光橘。"
+      }
+    ],
+    "selected": "D1",
+    "reason": "用折面的明暗层次表现透光，边界完整便于独立放置。"
+  },
+  "variants": [
+    {
+      "id": "A",
+      "focus": "中央鼓起，左右短而钝。",
+      "flow": "中间一重，右端一轻。",
+      "rest": "两形之间露出空底。",
+      "risk": "内缝太窄会合并，保留最亮的一处。",
+      "layers": [
+        {
+          "id": "lantern",
+          "role": "graphic",
+          "box": [
+            572,
+            687,
+            139,
+            44
+          ],
+          "draw": "一只压扁的折纸提灯，最亮处略偏离中心。",
+          "join": "短端露出一道完整折边。",
+          "exclusive": [
+            "提灯",
+            "灯笼"
+          ],
+          "illustration": {
+            "opening": "薄纸套印装饰。",
+            "art_direction": "一只横卧的提灯，圆肚收束在两道暗边之间。",
+            "drawing_language": "相邻折面从茄紫透到杏黄，交界处显出窄缝，纸纤维只在暗面可见。",
+            "composition": "中央鼓起，左右短而钝。",
+            "quality": "墨层通透，保留手工压印的轻微边差。",
+            "avoid": "塑料光泽、均匀栅格、摄影背景。",
+            "output": "透明背景，独立原画，不加文字和器物。"
+          },
+          "direction_id": "D1"
+        },
+        {
+          "id": "tag",
+          "role": "accent",
+          "box": [
+            867,
+            695,
+            45,
+            14
+          ],
+          "draw": "一片折角的纸签。",
+          "join": "短边折起，保持分离。",
+          "exclusive": [
+            "纸签"
+          ],
+          "illustration": {
+            "opening": "薄纸套印装饰。",
+            "art_direction": "一枚偏斜的珊瑚色纸签，短角向内翻。",
+            "drawing_language": "折面呈暗紫，薄边透杏黄，切边微毛。",
+            "composition": "一角翘起，两头完整。",
+            "quality": "干净的透色套印。",
+            "avoid": "文字、符号、硬投影。",
+            "output": "透明背景，独立素材。"
+          },
+          "direction_id": "D1"
+        }
+      ],
+      "finish_on": []
+    },
+    {
+      "id": "B",
+      "focus": "长椭圆向右上微抬，左端稍收。",
+      "flow": "从轻薄的左端折角引入右侧灯肚。",
+      "rest": "末端不补点。",
+      "risk": "内缝太窄会合并，保留最亮的一处。",
+      "layers": [
+        {
+          "id": "lantern",
+          "role": "graphic",
+          "box": [
+            705,
+            686,
+            203,
+            35
+          ],
+          "draw": "一只压扁的折纸提灯，最亮处略偏离中心。",
+          "join": "短端露出一道完整折边。",
+          "exclusive": [
+            "提灯",
+            "灯笼"
+          ],
+          "illustration": {
+            "opening": "薄纸套印装饰。",
+            "art_direction": "一只横卧的提灯，圆肚收束在两道暗边之间。",
+            "drawing_language": "相邻折面从茄紫透到杏黄，交界处显出窄缝，纸纤维只在暗面可见。",
+            "composition": "长椭圆向右上微抬，左端稍收。",
+            "quality": "墨层通透，保留手工压印的轻微边差。",
+            "avoid": "塑料光泽、均匀栅格、摄影背景。",
+            "output": "透明背景，独立原画，不加文字和器物。"
+          },
+          "direction_id": "D1"
+        },
+        {
+          "id": "tag",
+          "role": "accent",
+          "box": [
+            498,
+            704,
+            65,
+            12
+          ],
+          "draw": "一片折角的纸签。",
+          "join": "短边折起，保持分离。",
+          "exclusive": [
+            "纸签"
+          ],
+          "illustration": {
+            "opening": "薄纸套印装饰。",
+            "art_direction": "一枚偏斜的珊瑚色纸签，短角向内翻。",
+            "drawing_language": "折面呈暗紫，薄边透杏黄，切边微毛。",
+            "composition": "一角翘起，两头完整。",
+            "quality": "干净的透色套印。",
+            "avoid": "文字、符号、硬投影。",
+            "output": "透明背景，独立素材。"
+          },
+          "direction_id": "D1"
+        }
+      ],
+      "finish_on": []
+    },
+    {
+      "id": "C",
+      "focus": "一只扁短提灯向右下低垂。",
+      "flow": "从左下急顿到右上轻挑。",
+      "rest": "中段整块透底。",
+      "risk": "内缝太窄会合并，保留最亮的一处。",
+      "layers": [
+        {
+          "id": "lantern",
+          "role": "graphic",
+          "box": [
+            528,
+            691,
+            130,
+            40
+          ],
+          "draw": "一只压扁的折纸提灯，最亮处略偏离中心。",
+          "join": "短端露出一道完整折边。",
+          "exclusive": [
+            "提灯",
+            "灯笼"
+          ],
+          "illustration": {
+            "opening": "薄纸套印装饰。",
+            "art_direction": "一只横卧的提灯，圆肚收束在两道暗边之间。",
+            "drawing_language": "相邻折面从茄紫透到杏黄，交界处显出窄缝，纸纤维只在暗面可见。",
+            "composition": "一只扁短提灯向右下低垂。",
+            "quality": "墨层通透，保留手工压印的轻微边差。",
+            "avoid": "塑料光泽、均匀栅格、摄影背景。",
+            "output": "透明背景，独立原画，不加文字和器物。"
+          },
+          "direction_id": "D1"
+        },
+        {
+          "id": "tag",
+          "role": "accent",
+          "box": [
+            816,
+            689,
+            62,
+            24
+          ],
+          "draw": "一片折角的纸签。",
+          "join": "短边折起，保持分离。",
+          "exclusive": [
+            "纸签"
+          ],
+          "illustration": {
+            "opening": "薄纸套印装饰。",
+            "art_direction": "一枚偏斜的珊瑚色纸签，短角向内翻。",
+            "drawing_language": "折面呈暗紫，薄边透杏黄，切边微毛。",
+            "composition": "一角翘起，两头完整。",
+            "quality": "干净的透色套印。",
+            "avoid": "文字、符号、硬投影。",
+            "output": "透明背景，独立素材。"
+          },
+          "direction_id": "D1"
+        }
+      ],
+      "finish_on": []
+    }
+  ]
+}

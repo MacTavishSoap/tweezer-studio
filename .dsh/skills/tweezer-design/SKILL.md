@@ -1,36 +1,32 @@
 ---
 name: tweezer-design
-description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件表面设计。根据主题或风格图转译造型和色彩，先规划空间，再通过用户配置的生图模型取得原创素材，用 Inkscape 组版、分层交付。用于环境诊断、模型换用、复现校验、样稿比较和打样复盘。
+description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件表面设计。处理文字主题、风格图、艺术方向探索、独立绘画提示词、构图、审美评审、工具诊断、Inkscape 分层交付和复现。适合复盘图案过度简化、图层串入其他主体或同一模型换提示词后效果不同的问题。
 ---
 
-# 整件镊子设计
+# 造景镊子设计
 
-入口目录记作 K，当前项目根记作 P。始终在 P 运行命令，用 K 的实际绝对路径定位资源和脚本，工作文件只写 P/jobs/新批次和 P/.cache/tweezer。只读 K。先区分环境检查、仅提案、真实设计、回放、打样。用户叫停、仅开发、仅校验或仅提案时禁止生图、试调用和付费重试。
+将本入口目录记为 K，当前工作项目根记为 P。在 P 运行命令，用 K 的实际路径定位脚本，工作文件只进 P/jobs/新批次和 P/.cache/tweezer。设计期间只读 K。仅开发、回归、评审、写提示词、用户叫停时绝不发起图像请求、试调用或付费重试。用户已认可的原画或提示词先原样保留。若只要一个环节，交付该环节即可。
 
-## 1　工具先行
+## 1　工具与边界
 
-先读 [环境与操作手册](references/tools.md)。执行 Python 版本检查，再运行 `python K/scripts/preflight.py doctor`。缺工具就按手册修复。已获本机安装授权时用 install-missing，否则给准确命令、说明缺什么及装好后怎样恢复。重新检查，首用或环境变化运行 qualify，之后用 status。失败允许做文字提案、坐标和计划，禁止发出图像请求或把预览当成品。不要为了过检修改基线、改脚本、伪造回执或绕用旧入口。
+先读 [工具手册](references/tools.md)，核对 Python，运行 preflight.py doctor 和 status。缺工具先找路径，有安装授权才用 install-missing，否则明确需要用户安装的工具和命令。首次或变更时跑 qualify。校验未通过仍可离线调研、规划和编译，禁止发单或把预览当成品。DSH 负责规划，用户指定图像工具负责画稿，Inkscape 负责置入和导出，ImageMagick 7 负责量取与比较。只运行随包编排程序，不临时写代码绘画、不描参考图、不给缺失软件找替代渲染器。技术检验只验证文件和环境。
 
-限定分工。DSH 规划，用户明确配置的图像模型绘制原创素材，Inkscape 实际套版、分层、重开和导出，ImageMagick 7 负责量透明范围及比对。Python 只运行随包编排与校验，允许其按既有模板绑定底色、位置和图片。禁止临时编写脚本画装饰、重描轮廓，用 Pillow、Canvas、手写 SVG、CSS 或其他渲染器顶替缺失工具。不能确认工具或看图能力时如实说明。禁止自动切换生图供应商。
+## 2　由主题决定风格
 
-## 2　对齐完成标准
+先读 [艺术指导](references/art-direction.md) 和 [运行手册](references/production.md)。用 workflow.py new 创建任务。先打开用户参考或调研当前主题，记录来源、看到了什么、怎样重新画和舍弃什么。没有证据的地方标为假设。还没有写出本次主题的视觉特征前，不看旧图册或带画风的示例。禁止把旧案例中的色板、题材与简化要求默认为用户偏好。
 
-实际打开 [整件视觉目标](assets/product.jpg)、[单纯试排反例](assets/three-models.png)、[原始轮廓](assets/templates/original.webp) 和用户参考。前两者各说明一条可见差异。整件目标只教视觉关系，不能当刀线、可用素材或生产证明。没有看图能力时只做文本和坐标，不编造视觉判断。
+先填 art.sources、identity、freedom、routes 并 explore。按 D1/D2/D3 比较艺术方向。再根据用户指示或设计判断选定一个方向，填 selected 与 reason。只有题材和风格明确匹配时才按需打开 [图册](references/atlas.md)。已认可的提示词按原文保留为对照。仅用户要求神奈川或回归时使用 benchmark，严禁把这个例子的主体或画风写进其他主题。
 
-依次为直镊 straight、海豚夹 dolphin、金羽镊 golden-feather，尖端朝左。以 [位置表](assets/templates/models.json) 为准，原图不动。整套共用一份风格卡，每款独立规划、组版、校验。未指定款型且只做一款时可先按直镊提案，注明假设。拿到厂模改读 [打样边界](references/templates.md)。
+## 3　构图与绘画分开
 
-## 3　先转译，再布局
+打开 [原图](assets/templates/original.webp)、[坐标](assets/templates/models.json) 及 [空间对照](references/composition.md)。上到下为直镊 straight、海豚夹 dolphin、金羽镊 golden-feather，左尖右尾。只在指定 window 内规划图案。三款各一批次，共享主题特征。未给款型时可先按直镊提案，说明假设。厂模另读 [印前边界](references/templates.md)。
 
-读 [图册](references/atlas.md)、[空间对照](references/composition.md) 和 [完整流程](references/production.md)。打开相应图片。用五条“看见的关系 → 如何重新画 → 缩小保留什么”覆盖造型、色量、构图、肌理、装饰。把设计映射到底色、花纹、主图、点缀、工艺。只迁移视觉规律。禁止从参考图抠出物体、照描、换色交差。
+在已选艺术方向下比较 A/B/C 三种空间安排，先规划柄宽、动线与停顿。按底色、花纹、图案、点缀、工艺写明角色。打开 [整件示意](assets/product.jpg) 与 [套版反例](assets/three-models.png)，只核对完成度。写每个独立素材的绘画指令并 plan。逐一审阅 concepts.json 与 layers-preview.json。没有看图能力不得假称已看。未授权则停在计划，说明缺口。
 
-按 workflow.py new 和 plan 执行，使用 [完整填写案例](assets/demo/complete.json)。A/B/C 为同款三种黑白剪影与停顿，先看主形如何占据局部柄宽，次形怎样呼应，哪里留白，工艺落在哪层。主图、能独立替换的辅助单元和底色分别交付。服从用户已选方向，三案规划不意味着调用三次模型。
+## 4　获准后才发单和评审
 
-## 4　严格按请求交接
+核对 DSH 实际工具及模型标识。只为获准的一项执行 ticket。严格按请求文件的 prompt 和 attached 调用，返回真实文件后 record。绝不静默换模型，不把内部案例提交给服务。失败先查原调用。按 [审图](references/review.md) 实看图片，填 reviews 下的表单，运行 review。允许全部退回。用户指定选择或明确授权自动选择后，只有 accept 的概念可 select，再逐个处理透明层。不得用分层方便或返回尺寸取代审美评判。
 
-按 [绘画指导](references/generation.md) 编译。先核对 DSH 实际提供的图像工具和用户给定的调用范围。只在获准后对一项运行 ticket，按该文件原样传递 prompt 和允许的附件，确认返回再 record。超时先查原任务，禁止自动重发。用户选中或明确授权自动选择后 select，再逐项处理独立透明原画。保留原始文件。禁止拆裁参考图、改模型、用旧案例补缺层。
+## 5　实际交付
 
-## 5　交付或阻断
-
-只把 workflow.py pack、verify 和 audit 通过的目录称为“整件审阅包”。实际打开 whole.png、master.svg 和分层检查，按 [审图](references/review.md) 写出第一焦点、停顿位置、需修正的细节和工艺风险。交付整件平面预览、独立原画、对位层、Inkscape 母稿与清单。图二式摄影效果若另有要求必须单独验证，切勿当作平面文件或生产凭据。缺软件、缺原画或审美未达标时指明停在哪一步、已保留什么、具体恢复命令。内置三款只有像素尺寸，永远不得放行印刷。
-
-旧版 [命令](references/run.md) 仅用于复盘 v0.1 试排或另行处理专业厂模。不要从其中选择简便路径替代上述步骤。
+在同一项目运行 workflow.py pack、verify、audit。打开 whole.png 与 master.svg，检查主次、线条、空隙和独立层接续。交整件平面预览、可移动素材的 Inkscape 母稿、透明原画、对位层、工艺意图和清单。实物与照片效果单独验证。内置像素模板不放行印刷。阻断时说明原因、保留路径和准确恢复命令。旧批次见 [兼容说明](references/run.md)，不拿旧版验收替代新任务。

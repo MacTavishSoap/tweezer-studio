@@ -31,8 +31,8 @@ class Offline(unittest.TestCase):
 
     def job(self):
         j=Path(self._testMethodName).resolve()
-        flow("new",j,"--theme","退潮露礁","--model","golden-feather")
-        shutil.copyfile(S/"assets/demo/complete.json",j/"brief.json")
+        flow("new",j,"--theme","纸灯夜行","--model","golden-feather")
+        shutil.copyfile(S/"assets/demo/lantern.json",j/"brief.json")
         return j
 
     def test_blocked(self):
@@ -70,7 +70,7 @@ class Offline(unittest.TestCase):
         for v in b["variants"]:v["finish_on"]=[v["layers"][0]["id"]]
         save(j/"brief.json",b)
         flow("plan",j)
-        for name,image in [("A","ink"),("pool","vine"),("trace","bells")]:
+        for name,image in [("A","ink"),("lantern","vine"),("tag","bells")]:
             path=Path(flow("ticket",j,name).strip().split("未调用模型 ")[-1])
             flow("ticket",j,name,bad="已有未结")
             target=j/read(path)["output"]
@@ -78,7 +78,22 @@ class Offline(unittest.TestCase):
             flow("record",j,name,"--actual","wrong",bad="静默换模型")
             flow("record",j,name,"--actual","fixture")
             if name=="A":
+                path=next(j.glob("plans/*/reviews/A.json"))
+                form=read(path)
+                flow("select",j,"A","--reason","未完成",bad="未实看")
+                form.update(viewer="offline-fixture",looked_at_image=True,decision="reject",next_change="测试退回",
+                            scores=dict.fromkeys(form["scores"],4),evidence=dict.fromkeys(form["evidence"],"仅模拟评审输入"))
+                save(path,form)
+                flow("select",j,"A","--reason","未通过",bad="全部退回")
+                form.update(decision="accept",engineering_notes="分辨率问题不影响审美分")
+                save(path,form)
+                self.assertEqual(json.loads(flow("review",j,"A"))["weighted"],80)
                 flow("select",j,"A","--reason","仅离线测试")
+                form["decision"]="revise"
+                save(path,form)
+                flow("ticket",j,"lantern",bad="全部退回")
+                form["decision"]="accept"
+                save(path,form)
         out=j/"out"
         with self.assertRaisesRegex(ValueError,"内置样图"):
             workflow.pack(j,out,preflight.require())
@@ -87,9 +102,9 @@ class Offline(unittest.TestCase):
             workflow.pack(j,out,preflight.require())
             workflow.audit(j,out,preflight.require())
         flow("verify",out)
-        self.assertTrue((out/"process/target-td-art-pool.png").is_file())
+        self.assertTrue((out/"process/target-td-art-lantern.png").is_file())
         self.assertEqual(len(list((out/"art").glob("*.png"))),2)
-        (out/"art/pool.png").unlink()
+        (out/"art/lantern.png").unlink()
         flow("verify",out,bad="文件缺失")
         shutil.copyfile(S/"assets/ink.png",target)
         flow("pack",j,j/"bad",bad="返回素材")

@@ -1,0 +1,295 @@
+{
+  "theme": "神奈川 · 金线夜潮",
+  "evidence": [
+    "近浪的弧形缺口将远景压得很小，大与小互相衬托。",
+    "用户报告同一图像模型下的花纹效果惊艳。尚未取得该张成图供复核。"
+  ],
+  "style": {
+    "form": "不对称的翻卷和末端分叉",
+    "color": "深蓝、瓷白与少量香槟金",
+    "composition": "一处蓄势，另一处静止",
+    "texture": "暗面保留随水势走向的雕版刻痕，金线只从转折处露出。",
+    "grammar": "刻线与飞沫的方向在浪口交会。"
+  },
+  "transfer": "保留近大远小的冲突，重新组织局部节奏。",
+  "avoid": "光滑标志、旅游图标、等距水纹、几何化浪尖、填满每个空隙。",
+  "geometry": "直镊原图第一行，左尖右尾，画框均在内缩窗内。",
+  "product": {
+    "pattern": "暗面的顺势木刻线",
+    "accent": "极细的金色流线",
+    "base": "暗青灰",
+    "graphic": "主浪与远峰",
+    "craft": "平印模拟金色。真金属油墨、线宽和套准需确认。"
+  },
+  "surface": {
+    "color": "#263640",
+    "balance": "深底使泡沫跳出，远峰低反差",
+    "silhouette": "一处开口与一处小峰",
+    "detail": "保留浪冠的粗细分叉",
+    "omit": "细纹若糊，局部合并并回看原图",
+    "finish": "flat"
+  },
+  "profile": {
+    "planner": "dsh-current",
+    "renderer": "Image 2.6",
+    "provider": "unverified",
+    "version": null,
+    "size": null,
+    "quality": null,
+    "seed": null,
+    "image_input": null,
+    "alpha_output": null,
+    "send_refs": false
+  },
+  "art": {
+    "sources": [
+      {
+        "kind": "web",
+        "source": "https://www.metmuseum.org/art/collection/search/45434",
+        "observed": "近浪的弧形缺口将远景压得很小，大与小互相衬托。",
+        "transfer": "用局部浪冠与短促的远峰建立尺度差。",
+        "discard": "不照搬原作的船数、山位或整幅布局。"
+      },
+      {
+        "kind": "user",
+        "source": "用户对上一轮英文提示词的反馈",
+        "observed": "用户报告同一图像模型下的花纹效果惊艳。尚未取得该张成图供复核。",
+        "transfer": "保留获认可的原画指令作为文字基准，检验分层时不被改写。",
+        "discard": "不推断用户偏好所有金色主题，不把反馈当作实物评价。"
+      }
+    ],
+    "identity": [
+      "近处水势在将破未破的一刻反扣，远处的安静轮廓显得极小。",
+      "外缘的分叉与内部向心弧线互相呼应。"
+    ],
+    "freedom": [
+      "可调换卷向、主形位置、远峰尺度，删去小舟。"
+    ],
+    "routes": [
+      {
+        "id": "D1",
+        "title": "纸上急浪",
+        "medium": "套色木版的纸白与深蓝。",
+        "mark": "水势转急处刀线变密，外侧渐疏。",
+        "rhythm": "两道斜势相撞，留一处突然停止的开口。",
+        "palette": "靛蓝、透纸白、浅灰青。"
+      },
+      {
+        "id": "D2",
+        "title": "金线夜潮",
+        "medium": "浮世绘木刻线条结合日本莳绘的细金装饰。",
+        "mark": "弧形刻线沿受力方向并行，泡沫末端不等距分叉，金色只循个别流线。",
+        "rhythm": "一处将落的高峰蓄力，退势逐段缓下来。",
+        "palette": "深靛与普鲁士蓝叠色，象牙白浪末，香槟金只亮一瞬。"
+      },
+      {
+        "id": "D3",
+        "title": "雾月回声",
+        "medium": "薄绢叠染般通透的月夜。",
+        "mark": "用透明叠色和虚实边界描述回旋，暗侧轮廓消隐。",
+        "rhythm": "两个相错的月牙形缺口间隔一段静水。",
+        "palette": "月白、银灰与低饱和雾青。"
+      }
+    ],
+    "selected": "D2",
+    "reason": "已有用户认可的英文原画指令，先锁定主浪，再试验布局。尚未确认整件效果。"
+  },
+  "variants": [
+    {
+      "id": "A",
+      "focus": "靠近圆尾的一束高浪，白沫向左下方探出。",
+      "flow": "长水脊由左向右拔高，右侧浪冠回扣，视线沿内弧回到左侧低峰。",
+      "rest": "远峰与水势之间留出宽于峰高的深色停顿。",
+      "risk": "大浪不能压成扁带。缩短横向跨度，优先保住浪冠分叉。",
+      "layers": [
+        {
+          "id": "crest",
+          "role": "graphic",
+          "box": [
+            751,
+            367,
+            210,
+            44
+          ],
+          "draw": "高浪如握紧前一刻的手，分叉的白沫向内探出。",
+          "join": "左缘余波收细，主浪与辅助形不连接。",
+          "exclusive": [
+            "wave",
+            "浪花",
+            "浪冠"
+          ],
+          "illustration": {
+            "opening": "Create an original decorative illustration inspired by the\ndramatic wave formations of Edo-period Japanese ukiyo-e\nwoodblock prints, combined with the refined ornamental\nsensibility of Japanese maki-e lacquerware.",
+            "art_direction": "A powerful curling ocean wave suspended at the moment\nbefore breaking. The crest branches into expressive,\nirregular, claw-like tendrils of ivory sea foam.\n\nThe wave should feel alive, intricate and rhythmically\nstructured, with a strong sense of physical movement.",
+            "drawing_language": "Use delicate engraved contour lines that follow the\ncurvature and flow of the water.\n\nBuild the wave from overlapping layers of deep indigo,\nPrussian blue and muted mineral blue.\n\nIntroduce fine, restrained champagne-gold ornamental\nlines that travel through selected currents.\n\nThe foam should contain varied organic shapes,\nasymmetrical branching and carefully controlled\nsmall-scale decorative details.",
+            "composition": "Design a flowing ornamental composition for an elongated\nluxury stationery accessory.\n\nEstablish one dominant sculptural crest, followed by\nprogressively quieter currents and scattered droplets.\n\nPreserve the richness of the internal illustration.\nAllow complexity within the main motif and generous\nnegative space beyond it.",
+            "quality": "Museum-inspired decorative art.\nSophisticated Japanese craft aesthetics.\nRefined hand-drawn engraving.\nElegant ornamental surface illustration.\nRich visual hierarchy.",
+            "avoid": "Corporate logo design.\nGeneric vector wave icons.\nMinimalist flat-design graphics.\nGeometric simplification.\nStock clipart.\nSmooth uniform Bézier curves.\nGeneric travel souvenir graphics.",
+            "output": "Isolated original artwork.\nNo product mockup, no typography, no border.\nTransparent background."
+          },
+          "locked_sha256": "d2464543c3f6e500dcd9d0ec049f2b0b13cc4ee6070a3082be61f826c1029194",
+          "direction_id": "D2"
+        },
+        {
+          "id": "distant-fuji",
+          "role": "secondary",
+          "box": [
+            578,
+            384,
+            82,
+            17
+          ],
+          "draw": "一枚很低的灰青色雪峰，底边有一处断开的雾隙。",
+          "join": "压低峰顶，与右侧主形隔开。",
+          "exclusive": [
+            "Fuji",
+            "mountain",
+            "富士",
+            "山峰"
+          ],
+          "illustration": {
+            "opening": "A small independent Japanese landscape ornament.",
+            "art_direction": "A single distant Mount Fuji with a slightly uneven saddle and a short snow cap cut by two asymmetric notches.",
+            "drawing_language": "Dry mineral blue over a pale blue-grey wedge. A few very fine indigo cuts run down one slope. Keep the opposite face quiet.",
+            "composition": "Low broad silhouette tapering to a broken, mist-softened base. Keep every edge inside the canvas.",
+            "quality": "Delicate woodblock engraving, intentionally subdued contrast.",
+            "avoid": "Triangle pictograms, multiple summits, black outlines, surrounding scenery.",
+            "output": "Isolated artwork on a transparent background. No text, background scene, border or product."
+          },
+          "direction_id": "D2"
+        }
+      ],
+      "finish_on": []
+    },
+    {
+      "id": "B",
+      "focus": "一条很低的斜脊在中段突然翻起。",
+      "flow": "先在左边见远峰，视线滑过空隙，在中段翻卷，右端伸出两道平缓长流。",
+      "rest": "右尾保留一小块连续底面，刻线集中在翻卷处。",
+      "risk": "容易画成横幅。延伸水势不能磨平高峰。",
+      "layers": [
+        {
+          "id": "crest",
+          "role": "graphic",
+          "box": [
+            620,
+            369,
+            340,
+            35
+          ],
+          "draw": "左端细长，中部抬高翻卷，尾端分成两束安静的水流。",
+          "join": "两端可完整收笔。",
+          "exclusive": [
+            "wave",
+            "浪花",
+            "浪冠"
+          ],
+          "illustration": {
+            "opening": "Create an original decorative illustration inspired by the\ndramatic wave formations of Edo-period Japanese ukiyo-e\nwoodblock prints, combined with the refined ornamental\nsensibility of Japanese maki-e lacquerware.",
+            "art_direction": "A powerful curling ocean wave suspended at the moment\nbefore breaking. The crest branches into expressive,\nirregular, claw-like tendrils of ivory sea foam.\n\nThe wave should feel alive, intricate and rhythmically\nstructured, with a strong sense of physical movement.",
+            "drawing_language": "Use delicate engraved contour lines that follow the\ncurvature and flow of the water.\n\nBuild the wave from overlapping layers of deep indigo,\nPrussian blue and muted mineral blue.\n\nIntroduce fine, restrained champagne-gold ornamental\nlines that travel through selected currents.\n\nThe foam should contain varied organic shapes,\nasymmetrical branching and carefully controlled\nsmall-scale decorative details.",
+            "composition": "A long horizontal, shallow current lifting into a single sharply folding crest just beyond center. Extend two quiet trailing filaments, leaving the fold dense with fine marks.",
+            "quality": "Museum-inspired decorative art.\nSophisticated Japanese craft aesthetics.\nRefined hand-drawn engraving.\nElegant ornamental surface illustration.\nRich visual hierarchy.",
+            "avoid": "Corporate logo design.\nGeneric vector wave icons.\nMinimalist flat-design graphics.\nGeometric simplification.\nStock clipart.\nSmooth uniform Bézier curves.\nGeneric travel souvenir graphics.",
+            "output": "Isolated original artwork.\nNo product mockup, no typography, no border.\nTransparent background."
+          },
+          "direction_id": "D2"
+        },
+        {
+          "id": "distant-fuji",
+          "role": "secondary",
+          "box": [
+            505,
+            375,
+            90,
+            24
+          ],
+          "draw": "一枚很低的灰青色雪峰，底边有一处断开的雾隙。",
+          "join": "峰底靠近水脊的延长线，留开口。",
+          "exclusive": [
+            "Fuji",
+            "mountain",
+            "富士",
+            "山峰"
+          ],
+          "illustration": {
+            "opening": "A small independent Japanese landscape ornament.",
+            "art_direction": "A single distant Mount Fuji with a slightly uneven saddle and a short snow cap cut by two asymmetric notches.",
+            "drawing_language": "Dry mineral blue over a pale blue-grey wedge. A few very fine indigo cuts run down one slope. Keep the opposite face quiet.",
+            "composition": "Low broad silhouette tapering to a broken, mist-softened base. Keep every edge inside the canvas.",
+            "quality": "Delicate woodblock engraving, intentionally subdued contrast.",
+            "avoid": "Triangle pictograms, multiple summits, black outlines, surrounding scenery.",
+            "output": "Isolated artwork on a transparent background. No text, background scene, border or product."
+          },
+          "direction_id": "D2"
+        }
+      ],
+      "finish_on": []
+    },
+    {
+      "id": "C",
+      "focus": "左侧一枝逆向斜卷与右侧轻小的远峰相望。",
+      "flow": "由左下向右上抛出白沫，在最高处折回，第二组只作一声回应。",
+      "rest": "两组之间露出近一半的底色，既不画线也不撒点。",
+      "risk": "远处对比过高会成为第二主角，优先降饱和。",
+      "layers": [
+        {
+          "id": "crest",
+          "role": "graphic",
+          "box": [
+            520,
+            368,
+            175,
+            37
+          ],
+          "draw": "浪头从左侧甩向右上，一簇异形白浪末端折回。",
+          "join": "右侧不可拖出长水舌。",
+          "exclusive": [
+            "wave",
+            "浪花",
+            "浪冠"
+          ],
+          "illustration": {
+            "opening": "Create an original decorative illustration inspired by the\ndramatic wave formations of Edo-period Japanese ukiyo-e\nwoodblock prints, combined with the refined ornamental\nsensibility of Japanese maki-e lacquerware.",
+            "art_direction": "A powerful curling ocean wave suspended at the moment\nbefore breaking. The crest branches into expressive,\nirregular, claw-like tendrils of ivory sea foam.\n\nThe wave should feel alive, intricate and rhythmically\nstructured, with a strong sense of physical movement.",
+            "drawing_language": "Use delicate engraved contour lines that follow the\ncurvature and flow of the water.\n\nBuild the wave from overlapping layers of deep indigo,\nPrussian blue and muted mineral blue.\n\nIntroduce fine, restrained champagne-gold ornamental\nlines that travel through selected currents.\n\nThe foam should contain varied organic shapes,\nasymmetrical branching and carefully controlled\nsmall-scale decorative details.",
+            "composition": "A compact left-weighted crest leaning toward the upper right then bending back. Terminate the foam inside a short cluster. Keep the adjacent negative space completely open.",
+            "quality": "Museum-inspired decorative art.\nSophisticated Japanese craft aesthetics.\nRefined hand-drawn engraving.\nElegant ornamental surface illustration.\nRich visual hierarchy.",
+            "avoid": "Corporate logo design.\nGeneric vector wave icons.\nMinimalist flat-design graphics.\nGeometric simplification.\nStock clipart.\nSmooth uniform Bézier curves.\nGeneric travel souvenir graphics.",
+            "output": "Isolated original artwork.\nNo product mockup, no typography, no border.\nTransparent background."
+          },
+          "direction_id": "D2"
+        },
+        {
+          "id": "distant-fuji",
+          "role": "secondary",
+          "box": [
+            848,
+            389,
+            82,
+            15
+          ],
+          "draw": "一枚很低的灰青色雪峰，底边有一处断开的雾隙。",
+          "join": "独立的小峰沉在右下。",
+          "exclusive": [
+            "Fuji",
+            "mountain",
+            "富士",
+            "山峰"
+          ],
+          "illustration": {
+            "opening": "A small independent Japanese landscape ornament.",
+            "art_direction": "A single distant Mount Fuji with a slightly uneven saddle and a short snow cap cut by two asymmetric notches.",
+            "drawing_language": "Dry mineral blue over a pale blue-grey wedge. A few very fine indigo cuts run down one slope. Keep the opposite face quiet.",
+            "composition": "Low broad silhouette tapering to a broken, mist-softened base. Keep every edge inside the canvas.",
+            "quality": "Delicate woodblock engraving, intentionally subdued contrast.",
+            "avoid": "Triangle pictograms, multiple summits, black outlines, surrounding scenery.",
+            "output": "Isolated artwork on a transparent background. No text, background scene, border or product."
+          },
+          "direction_id": "D2"
+        }
+      ],
+      "finish_on": []
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import os, argparse, base64, hashlib, json, math, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 from toolchain import find
+import art
 from registered import sheet, MODELS, INDEX, fit_pixel_art, box_in_window
 from xml.etree import ElementTree as ET
 
@@ -160,6 +161,9 @@ def checked(j):
             if m["mode"]=="registered":
                 check(box_in_window(z,m["window"]),f"画框未进入本款试排区 {v['id']}/{ident}。查 models.json 的 window")
                 check(layer.get("turn",0) in (0,90,180,270),"turn 只能为 0 / 90 / 180 / 270")
+    if m.get("workflow")=="0.3.0":
+        check("art" in b,"v0.3.0 需填艺术卡，旧简报不可直接覆盖新任务")
+        art.validate(b,m["references"])
     return m,b
 
 def direction(b):
@@ -176,6 +180,11 @@ def plan(j,*,write=True):
     key=jobkey(j)
     tasks=[]
     for v in b["variants"]:
+        if m.get("workflow")=="0.3.0":
+            tasks.append(dict(variant=v["id"],output=f"concepts/{key}-{v['id']}.png",
+                 reference_candidates=m["references"] if b["profile"]["send_refs"] else [],
+                 prompt=art.concept(b,v)))
+            continue
         t=b["product"]
         parts=[direction(b),"绘制一张独立的平面装饰概念稿，画面只含装饰，不画镊子、排版框、标尺或文字。",
             b["style"]["composition"],v["focus"],v["flow"],v["rest"],
@@ -220,6 +229,10 @@ def choose(j,i,reason,demo=False,*,write=True):
     sha=digest(concept) if not demo else "offline"
     rev=key+"-"+i+"-"+sha[:8]
     for l in v["layers"]:
+        if m.get("workflow")=="0.3.0":
+            items.append(dict(id=l["id"],output=f"art/{rev}-{l['id']}.png",
+                               prompt=art.asset(v,l),reference=None))
+            continue
         w,h=l["box"][2:]
         if m["mode"]=="registered" and l.get("turn",0) in (90,270):
             w,h=h,w
