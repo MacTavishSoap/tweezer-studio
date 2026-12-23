@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
+*.py[cod]
+*.local.*
+.venv/
+jobs/
+.cache/
+private/
+raw/
+.dsh/*
+!.dsh/skills/
