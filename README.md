@@ -1,75 +1,90 @@
-# 造景贴纸镊子设计工作室
+# 造景贴纸镊子设计工作室 · v0.2.0
 
-**v0.1.0　·　DSH 项目版　·　三款固定模板**
+DSH 项目版。内含直镊、海豚夹、金羽镊三款固定底图、图例、完整 brief 样本、工具安装指引、离线套版基准和交付核对程序。默认不发起任何图像请求。
 
-![直镊、海豚夹、金羽镊的复古花卉试排](.dsh/skills/tweezer-design/assets/three-models.png)
+## 第一次运行
 
-这是用户底图上的分层试排。底图来自用户，花枝由本次图像模型原创绘制，在 Inkscape 中等比置入。花卉会跟着各款宽度和方向改变。没有用生图模型重画轮廓。图中细茎在实际产品上能否保留仍待验证。
+新目录中执行下列命令。已有本地项目时见后文的升级方式。
 
-[分层 SVG](examples/floral/collection.svg)　·　[原尺寸整张预览](examples/floral/collection.png)　·　[检查结果](examples/floral/report.json)　·　[图文设计指南](.dsh/skills/tweezer-design/references/atlas.md)
-
-## 第一次使用
-
-在存有 bundle 的文件夹运行以下命令。已克隆时直接从项目根目录启动自己的 DSH。
-
-```shell
-git clone tweezer-studio-v0.1.0.bundle tweezer-studio
+```powershell
+git clone .\tweezer-studio-v0.2.0.bundle tweezer-studio
 cd tweezer-studio
 dsh
 ```
 
-这是带历史和标签的完整本地项目。相同名称的旧目录请保留，选一个新的目标目录。克隆时的 origin 指向本地离线包，无法直接用它发布更新。没有配置任何联网仓库。
+**先把这段发给 DSH**
 
-给 DSH 发送以下内容。
+> 在项目根读取 AGENTS.md 和 .dsh/skills/tweezer-design/SKILL.md。仅做离线验收，禁止生图。按 tools.md 自检 Python、Inkscape 和 ImageMagick。缺工具先查路径，已授权安装才安装，否则给出具体命令。运行 qualify，报告实际版本和像素差异。对照整件目标和旧试排解释差异。用 complete.json 验证 plan。只查看已配置图像工具的能力说明，告诉我真实的模型标识、是否可传图、是否能返回透明 PNG。没有证据写未知，不发测试请求。
 
-> 加载项目的 tweezer-design。先查看用户的原始底图和三款试排，按原顺序复现一次离线花卉套版。再为金羽镊做“退潮后的蓝色海岸”，从参考中只迁移图底关系，用三种不同剪影和留白组织方式，在试排区内编译三份 Prompt。先给我看构图差异和报告，暂不调用付费模型。
+DSH 未自动发现时让它按上述路径读取。项目目录只包含规则、资产和本地程序。账号、DSH 与生图模型由本机提供。没有附带令牌、默认计费入口或臆测的 API 地址。
 
-换成真实任务时可以这样说。
+**正式主题任务示例**
 
-> 用 tweezer-design 为海豚夹做“初夏青梅”。参考我给的图，先说清楚会保留哪两个视觉关系、舍掉什么。确认已接入的 Image 2.6 后做三案概念图，我选定再重绘独立透明原画、套入固定底图、交分层 SVG 和预览。没接通就留下真实待执行任务。
+> 用项目流程为海豚夹设计「初夏青梅」。把参考图的弧线转为果实受力方向，重新组织主果、枝条与露底。给我三种空间方案和完整生图任务。先停在 plan，我选定后才准向我配置的 Image 2.6 发单。最终按整件平面图、分层母稿、独立原画、对位层和工艺意图交付，报告 audit 结果。
 
-项目入口在 [.dsh/skills/tweezer-design/SKILL.md](.dsh/skills/tweezer-design/SKILL.md)。DSH 未自动发现时先确认当前目录正是本项目根，核对本地 Skill 提供程序，也可以要求直接读取该入口并按相对路径打开图片。[DSH 官方加载规则](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.zh.md)
+## 两张图片分工不同
 
-## 一张图怎么成为可用经验
+| 视觉目标 | 工具基准 |
+|---|---|
+| ![整件设计目标](.dsh/skills/tweezer-design/assets/product.jpg) | ![旧版试排](.dsh/skills/tweezer-design/assets/three-models.png) |
+| 从柄面底色、局部尺度、留白和材质关系判断完整性。图中产品轮廓不能替代你的三款底图。 | 只验证工具能否复现固定素材的旧排版。单层花纹不能通过完整交付。 |
 
-![从花瓣到风筝的造型转译](.dsh/skills/tweezer-design/assets/cross.jpg)
+[完整任务样本](.dsh/skills/tweezer-design/assets/demo/complete.json) · [看图转译](.dsh/skills/tweezer-design/references/atlas.md) · [空间规划](.dsh/skills/tweezer-design/references/composition.md) · [软件安装与操作经验](.dsh/skills/tweezer-design/references/tools.md) · [生产步骤](.dsh/skills/tweezer-design/references/production.md) · [打样边界](.dsh/skills/tweezer-design/references/templates.md)
 
-保留“悬挂、递进、折面露底”。把弧茎改成飘带，圆瓣的缺口改成折纸的锐角。新的题材既不用出现原图的花，也不需要复制同样的位置。
+## 离线验收
 
-![四行构图练习](.dsh/skills/tweezer-design/assets/study.jpg)
-
-第一行靠一大一小和其间空白建立层级。第二行用连续的茎组织视线。第三行用停顿区分两组。第四行刻意等距，让人比较机械重复会牺牲什么。见[狭长构图手册与坐标](.dsh/skills/tweezer-design/references/composition.md)。
-
-另一个例子从深色与留白的关系出发。在金羽镊同一轮廓内，试着分别用一汪潮池、一条潮沟和两组水痕描述退潮。这里仅完成了方案与五个画框的校验，未调用生图。
-
-[海岸三案与 Prompt](examples/shore/proposal.md)　·　[结构化方案](examples/shore/brief.json)　·　[三条生图任务](examples/shore/concepts.json)
-
-## 命令和环境
-
-| 任务 | 需要的环境 | 可以拿到什么 |
-|---|---|---|
-| 看现成案例 | 图片查看器或矢量编辑器 | 三款预览和可移动的独立画层 |
-| 新建、校验、编译 | Python 3.10 及以上，标准库 | 结构化方案、三条模型任务及入选后的图层任务 |
-| 生成新图 | DSH 内实际配置的生图工具，优先使用用户的 Image 2.6 | 概念图及透明素材。项目不含账号、网络代理或虚构 API |
-| 套版、检查 | Inkscape 1.4 与 ImageMagick 7 在 PATH 中 | 分层 SVG、PNG 和检查报告 |
-| 实寸校样 | 已核准的毫米 SVG、可印区、供应商规范 | 校样 PDF。当前 WebP 模板仅做像素预览 |
-
-离线复演只读取随包文件。以下命令以 Windows PowerShell 为例。在 macOS 或 Linux 上将 py -3 替换为 python3。重跑请换一个新的输出目录。
+以下 Windows PowerShell 示例也可交给 DSH 执行。macOS 或 Linux 用 python3，复制文件用 cp。只在缺工具且允许安装时运行 install-missing。新终端重新定义变量。换一个新目录可保留旧工作。
 
 ```powershell
-py -3 .dsh/skills/tweezer-design/scripts/collection.py jobs/flower-01
-py -3 .dsh/skills/tweezer-design/scripts/studio.py new jobs/shore-01 --model golden-feather --theme "退潮后的蓝色海岸"
-Copy-Item examples/shore/brief.json jobs/shore-01/brief.json
-py -3 .dsh/skills/tweezer-design/scripts/studio.py plan jobs/shore-01
-py -3 tests/check_models.py
+$env:PYTHONUTF8 = "1"
+$K = ".dsh/skills/tweezer-design"
+py -3 "$K/scripts/preflight.py" doctor
+py -3 "$K/scripts/preflight.py" qualify
+py -3 "$K/scripts/preflight.py" status
+py -3 "$K/scripts/workflow.py" new jobs/offline-01 --model golden-feather --theme "退潮露礁"
+Copy-Item "$K/assets/demo/complete.json" jobs/offline-01/brief.json
+py -3 "$K/scripts/workflow.py" plan jobs/offline-01
 ```
 
-[命令与模型交接](.dsh/skills/tweezer-design/references/run.md)　·　[印前要求](.dsh/skills/tweezer-design/references/templates.md)　·　[筛选与迭代](.dsh/skills/tweezer-design/references/review.md)
+| 信号 | 处理 |
+|---|---|
+| BLOCKED_TOOL | 根据错误找路径、安装缺失项或请用户安装。禁止换工具绘图 |
+| NEED_REPLAY | 在项目根重跑 qualify |
+| RENDER_DRIFT | 对照版本与 .cache/tweezer/drift.png，保留原基准，不能降阈值蒙混 |
+| QUALIFIED | 旧试排复演逐像素相同，图像模型与审美尚未验证 |
+| PLAN_ONLY / PENDING | 只有任务，未实际调用图像工具 |
+| REVIEW_ONLY | 整件平面审阅包，尚需看图 |
+| AUDIT_MATCH | 按锁定素材在 Inkscape 重新排版，母稿与导出结果通过比较 |
 
-## 用 Git 管理升级
+## 换自己的模型
 
-- **模板**。标签 template-v1 标记用户原始 WebP、无损解码副本和位置数据。这个标签只保存模板基线。完整可运行版本从 v0.1.0 开始。实测尺寸变化时建新分支和新标签，保留来源与复核记录。
-- **设计规则**。按一次设计假设开一个分支，例如 git switch -c design/shore-v2。在相同款型和同一组参考上只改一个变量。用 git diff 审查文字与坐标差异，PNG 以并排预览比较。
-- **入选作品**。jobs 默认只保存在本机。挑选后把可公开给仓库成员的 brief、任务、判断、原画与校稿复制到 cases/主题/版本/，用 git add 明确列出文件后再提交。保留链接图和授权信息。作品发布与工厂打样分开标记。
-- **隐私**。模板和案例图已经包含在本地历史中。建立远端时先确认访问范围。私有参考、批量废稿与 .env 不应提交。新增远端或推送须由仓库持有人决定。
-- **来源**。assets/templates/original.webp 为用户提供的固定原件。图册、素材与竖版概念图是这次生成的示例，并非往期搜索的原图或真实商品摄影。整套试排只检验构图和文件操作。未对真实 DSH、用户 Image 2.6 或工厂实物进行联调。
+先在 DSH 配好模型和授权。让 DSH 查看工具说明，填写本批 brief.json 的 profile。缺少真实标识或不确定能否输出透明 PNG 时可先编译方案，禁止直接批量付费。每个请求锁定提示词、允许的参考和输出名，登记模型实际回执及图像哈希。要求透明素材时，模型若只给白底，整件流程会停止，需要独立解决透明交付能力。
+
+新主题先只选一个方向校准。定稿后保存原始返回和整个 jobs 批次，重排同稿无需再次生图。仓库没有接入用户本机的 DSH 或 Image 2.6，没有验证 Windows 实机。实测环境见 [baseline.json](.dsh/skills/tweezer-design/assets/baseline.json)。换平台可能产生抗锯齿差异，严格模式会报告而不会自动放行。实际测试运行 `python3 tests/test_flow.py` 和 `python3 tests/check_models.py`，仅用离线测试数据。
+
+## 交付检查
+
+操作前可用 `git diff --exit-code v0.2.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，J、OUT 换成实际绝对路径。必须保留完整 J，先完成该克隆的 qualify。
+
+```powershell
+py -3 "$K/scripts/workflow.py" verify OUT
+py -3 "$K/scripts/workflow.py" audit J OUT
+```
+
+脚本能拒收流程不符的交付，无法拦截宿主在流程外使用任意工具，也无法独立证明模型回执的真实性。若要系统级限制，需由 DSH 宿主另设工具权限。项目没有改动全局权限。当前只输出二维整件平面审阅包，不生成摄影光效或工厂专色版。工艺目标文件只指示位置。
+
+## 从旧项目升级与保存
+
+在旧克隆根目录，确认工作区干净。下方假设新 bundle 与旧项目目录同级。
+
+```powershell
+git status --short
+git fetch ..\tweezer-studio-v0.2.0.bundle main
+git merge --ff-only FETCH_HEAD
+git fetch ..\tweezer-studio-v0.2.0.bundle tag v0.2.0
+```
+
+若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.2 FETCH_HEAD` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
+
+- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。旧 examples 仅作回归。
+- 设计变化用独立分支，每次记录一个变量、盲评理由与打样反馈。jobs、.cache、私有参考和本地密钥默认忽略。重要批次另行备份，只有获准保留的内容才进版本库。

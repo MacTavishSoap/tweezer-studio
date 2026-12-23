@@ -1,4 +1,5 @@
 # 执行手册
+> 仅限旧版试排或毫米厂模。当前内置三款整件交付统一走 [完整流程](production.md)，生图前必须先过 [工具预检](tools.md)。
 
 新建任务与编译提示词只需 Python 3.10+ 标准库，已包含 WebP 的无损 PNG 置入副本。像素套版用 ImageMagick 7 的 magick 与 Inkscape 1.4，先检测环境。Windows 可用 py -3 和 inkscape.com。只读可信的静态底图。下面以 K 为工作目录，J 请替换为本次新项目绝对路径，带空格的路径要加双引号。
 

@@ -1,0 +1,272 @@
+"""DSH handoff. No network, no painting, no fallback rasterizer."""
+import argparse, datetime, hashlib, json, re, shutil, sys, subprocess, tempfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
+import studio as st
+from studio import BASE, read, save, check, digest, required, pic, tag, run
+from registered import MODELS,INDEX,INK
+from toolchain import find
+from preflight import require
+
+def hash_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+def start(args):
+    args.template=None
+    st.start(args)
+    j=args.job
+    b=read(j/"brief.json")
+    b["profile"]=read(BASE/"profile.json")
+    b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat")
+    for v in b["variants"]:
+        v["layers"][0]["join"]=""
+        v["layers"].append(dict(id="support",role="secondary",box=[],draw="",join=""))
+        v["finish_on"]=[]
+    save(j/"brief.json",b)
+
+def validate(j):
+    m,b=st.checked(j)
+    check(m["mode"]=="registered","本流程仅处理三款像素模板")
+    check("surface" in b and "profile" in b,"旧版仅试排。用 workflow.py new 新建整件任务")
+    s=b["surface"]
+    required(s,"color balance silhouette detail omit finish")
+    check(re.fullmatch(r"#[0-9a-fA-F]{6}",s["color"]),"底色需 #RRGGBB")
+    check(s["finish"] in ("flat","spot-review"),"当前支持 flat 或 spot-review")
+    profile=b["profile"]
+    check(set(profile)==set(read(BASE/"profile.json")),"只允许 profile.json 的公开字段，密钥留在 DSH")
+    required(profile,"planner renderer provider")
+    for k,v in profile.items():
+        if k in ("alpha_output","image_input","send_refs"):
+            check(type(v)==bool or (v is None and k!="send_refs"),"能力应为布尔值或 null")
+        elif k=="seed":
+            check(v is None or type(v)==int,"seed 应为整数或 null")
+        else:
+            check(v is None or (isinstance(v,str) and len(v)<=120 and not re.search(r"https?://|sk-|bearer |[?=&]",v,re.I)), "只填公开别名和参数")
+    check(not profile["send_refs"] or profile["image_input"] is True,"未确认图像输入能力，禁止附图")
+    for v in b["variants"]:
+        layers=v["layers"]
+        roles={x["role"] for x in layers}
+        check("graphic" in roles and roles & {"secondary","pattern","accent"} and "base" not in roles,
+              "整件稿需要主图与独立辅助素材，底色由模板提供。单层花纹仅可试排")
+        for layer in layers:
+            required(layer,"join")
+        spots=v["finish_on"]
+        check(isinstance(spots,list) and len(spots)==len(set(spots)) and set(spots)<={l["id"] for l in layers}
+              and bool(spots)==(s["finish"]=="spot-review"),"工艺对象必须匹配本案独立层，平印填 []")
+    return m,b
+
+def plans(j):
+    m,b=validate(j)
+    key=st.jobkey(j)
+    d=j/"plans"/key
+    tasks=st.plan(j,write=False)
+    expected=dict(key=key,mode=m["mode"],target=b["profile"]["renderer"],tasks=tasks)
+    check(read(d/"concepts.json")==expected and read(d/"brief.json")==b,"提示词或 brief 发生变化，请重新 plan")
+    return m,b,d,tasks
+
+def selection(j):
+    data=read(j/"selection.json")
+    check(data==st.choose(j,data["variant"],data["reason"],write=False),"入选概念或任务被修改，请重新校验")
+    return data
+
+def task_info(j,name):
+    m,b,d,tasks=plans(j)
+    profile=b["profile"]
+    check(profile["provider"]!="unverified" and profile["planner"]!="dsh-current","请核对 DSH 实际工具和规划模型，填写公开别名后重跑 plan")
+    check(profile["alpha_output"] is True,"透明输出未验证，停止请求。先确认模型能力或另行安排专业蒙版处理")
+    if name in "ABC" and len(name)==1:
+        task=next(t for t in tasks if t["variant"]==name)
+        refs=m["references"] if profile["send_refs"] else []
+        stage="concept"
+    else:
+        data=selection(j)
+        receipt(j,data["variant"])
+        task=next((t for t in data["tasks"] if t["id"]==name),None)
+        check(task,"请选择 selection.json 中的素材 ID")
+        refs=[task["reference"]] if profile["send_refs"] else []
+        stage="layer"
+    data=dict(id=name,stage=stage,profile=profile,output=task["output"],prompt=task["prompt"],
+              prompt_sha256=hash_text(task["prompt"]),attached={r:digest(j/r) for r in refs},
+              template=m["source_sha256"],brief=digest(j/"brief.json"),key=st.jobkey(j))
+    return data,d/"requests"/(Path(task["output"]).stem+".json")
+
+def ticket(j,name):
+    data,path=task_info(j,name)
+    check(not (j/data["output"]).exists(),"已存在返回文件，禁止重复计费或覆盖，请用 record 核实")
+    check(not path.exists(),"已有未结请求，请先核实工具调用记录，严禁自动重发")
+    save(path,data)
+    print("PENDING · 只写任务，未调用模型",path)
+
+def receipt(j,name,args=None):
+    task,t=task_info(j,name)
+    check(read(t)==task,"请求内容已变化")
+    p=j/task["output"]
+    info=pic(p)
+    check(info,"模型需返回 PNG")
+    if task["stage"]=="layer":
+        check(info[2] in (4,6),"分层素材需原生透明通道")
+    path=t.with_suffix(".receipt.json")
+    if args:
+        check(not path.exists(),"已登记，请另开版本")
+        check(args.actual==task["profile"]["renderer"],"实用模型与请求不同，禁止静默换模型")
+        check(not args.version or not re.search(r'https?://|[?=&]|sk-|bearer ',args.version,re.I),"仅填模型版本")
+        configured=task["profile"]["version"]
+        check(configured is None or configured==args.version,"模型版本和配置不符")
+        seed=task["profile"]["seed"]
+        check(seed is None or args.seed==seed,"返回 seed 未核实或发生变化，禁止声称已复现")
+        save(path,dict(model=args.actual,version=args.version,seed=args.seed,
+            revised_prompt_sha256=digest(args.revised) if args.revised else None,
+            requested_sha256=digest(t),asset_sha256=digest(p),
+            recorded_at=datetime.datetime.now(datetime.timezone.utc).isoformat()))
+        print("RECORDED",path)
+    rec=read(path)
+    check(rec["requested_sha256"]==digest(t) and rec["asset_sha256"]==digest(p)
+          and rec["model"]==task["profile"]["renderer"],"返回素材或请求已变化，保留原版，另开批次")
+    return task,rec
+
+def export(root,tmp,out,layer=None,area=None):
+    svg=tmp/"page.svg"
+    st.write_svg(svg,root)
+    args=[find("inkscape"),svg,"--export-filename="+str(out),"--export-dpi=96"]
+    args+=["--export-area="+area] if area else ["--export-area-page"]
+    if layer:
+        args+=["--export-id="+layer,"--export-id-only"]
+    run(args)
+    check(pic(out),"Inkscape 导出失败")
+
+def files(folder):
+    return {p.relative_to(folder).as_posix():digest(p) for p in sorted(folder.rglob("*"))
+            if p.is_file() and p!=folder/"manifest.json"}
+
+def pack(j,out,env):
+    m,b,_,_=plans(j)
+    sel=selection(j)
+    variant=next(v for v in b["variants"] if v["id"]==sel["variant"])
+    inputs=[receipt(j,k) for k in [sel["variant"]]+[t["id"] for t in sel["tasks"]]]
+    shas=[r["asset_sha256"] for t,r in inputs]
+    check(len(set(shas))==len(shas),"重复图或概念稿冒充独立素材")
+    check(not out.exists(),"请指定新交付目录")
+    proof=st.proof(j)
+    report=read(proof/"report.json")
+    check(report["status"]=="REVIEW_ONLY","缺检测结果或存在裁切")
+    surface=read(BASE/"templates/surfaces.json")
+    check(surface["source_sha256"]==m["source_sha256"],"底色轮廓不匹配")
+    root=ET.parse(proof/"REVIEW.svg").getroot()
+    base=ET.Element(tag("g"),{"id":"td-ground",INK+"groupmode":"layer",INK+"label":"底色 · 像素示意"})
+    ET.SubElement(base,tag("path"),{"d":surface[m["model"]],"fill":b["surface"]["color"]})
+    root.insert(list(root).index(root.find("./"+tag("g")+"[@id='template']"))+1,base)
+    out.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as temp:
+        tmp=Path(temp)
+        bundle=tmp/"bundle"
+        for sub in ("art","plates","process"):
+            (bundle/sub).mkdir(parents=True,exist_ok=True)
+        ids=["td-ground"]+[x["id"] for x in report["layers"]]
+        for task in sel["tasks"]:
+            shutil.copyfile(j/task["output"],bundle/"art"/(task["id"]+".png"))
+        st.write_svg(bundle/"master.svg",root)
+        objects=run([find("inkscape"),bundle/"master.svg","--query-all"])
+        check(all(i+"," in objects for i in ids),"复开缺层")
+        x,y,u,v=MODELS[m["model"]]["bounds"]
+        export(root,tmp,bundle/"whole.png",area=f"{x-12}:{y-12}:{u+12}:{v+12}")
+        stats={}
+        for index,ident in enumerate(ids):
+            path=bundle/"plates"/f"{index:02d}-{ident}.png"
+            export(root,tmp,path,layer=ident)
+            check(list(pic(path)[:2])==INDEX["size_px"],"分层画布不齐")
+            metric=run([find("magick"),path,"-alpha","extract","-threshold","8%","-format","%[fx:mean] %@","info:"])
+            check(float(metric.split()[0])>0,"导出层全空 "+ident)
+            stats[ident]=metric.split()[-1]
+            if ident.removeprefix("td-art-") in variant["finish_on"]:
+                shutil.copyfile(path,bundle/"process"/("target-"+ident+".png"))
+        save(bundle/"process"/"intent.json",dict(note=b["product"]["craft"],finish=b["surface"]["finish"],
+             targets=variant["finish_on"],warning="对象位置供沟通。非滴胶版、专色版或打样依据。"))
+        save(bundle/"layout.json",dict(model=m["model"],theme=b["theme"],style=b["style"],surface=b["surface"],
+            roles=b["product"],variant=variant,visible_bounds=stats,toolchain=env["stamp"]["toolchain"],
+            inputs=[dict(id=t["id"],sha256=r["asset_sha256"],prompt=t["prompt_sha256"],model=r["model"],
+                         version=r["version"],seed=r["seed"]) for t,r in inputs]))
+        save(bundle/"manifest.json",dict(state="REVIEW_ONLY",production_ready=False,files=files(bundle)))
+        bundle.rename(out)
+    print("REVIEW_ONLY · 请实际审阅整件及分层，未经实物验证",out)
+
+def verify(out):
+    data=read(out/"manifest.json")
+    check(data.get("state")=="REVIEW_ONLY" and data.get("production_ready") is False and files(out)==data["files"],"文件缺失、增加或已修改，重新复核")
+    layout=read(out/"layout.json")
+    layers=layout["variant"]["layers"]
+    check(len(layers)>=2 and (out/"whole.png").is_file() and (out/"process/intent.json").is_file(),"整件或独立素材不完整")
+    check(len(layout["inputs"])==1+len(layers),"交接记录不全")
+    master=ET.parse(out/"master.svg").getroot()
+    check(master.find("./"+tag("g")+"[@id='td-ground']") is not None,"底色层缺失")
+    for i,(layer,record) in enumerate(zip(layers,layout["inputs"][1:]),1):
+        name=layer["id"]
+        check(record["id"]==name and digest(out/"art"/(name+".png"))==record["sha256"],"源素材不一致")
+        check((out/"plates"/f"{i:02d}-td-art-{name}.png").is_file(),"未找到对位层")
+    check((out/"plates/00-td-ground.png").is_file(),"未找到对位底色")
+    print("FILES_MATCH · 仅核对交付文件完整性")
+
+def audit(j,out,env):
+    """Rebuild from locked replies and compare decoded pixels, not timestamps."""
+    verify(out)
+    with tempfile.TemporaryDirectory() as tmp:
+        rebuilt=Path(tmp)/"check"
+        pack(j,rebuilt,env)
+        reference=files(rebuilt)
+        actual=files(out)
+        check(set(actual)==set(reference),"文件集合不同，拒绝交付")
+        for name,sha in reference.items():
+            if actual[name]==sha:
+                continue
+            check(name.endswith(".png") and not name.startswith("art/"),"源文件或版式发生变化 "+name)
+            check(pic(rebuilt/name)==pic(out/name),"像素尺寸或通道发生变化 "+name)
+            result=subprocess.run([find("magick"),"compare","-metric","AE",str(rebuilt/name),
+                                   str(out/name),"null:"],capture_output=True,timeout=90)
+            check(result.returncode==0 and float(result.stderr.decode().split()[0])==0,
+                  "渲染像素不一致 "+name)
+    print("AUDIT_MATCH · 已从登记原画通过 Inkscape 重新排版并核对。未发起生图，不代表通过审美或印刷审核。")
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    sub=p.add_subparsers(dest="action",required=True)
+    for cmd in ("new","plan","ticket","record","select","pack","verify","audit"):
+        a=sub.add_parser(cmd)
+        a.add_argument("job",type=Path)
+        if cmd=="new":
+            a.add_argument("--model",required=True,choices=list(MODELS))
+            a.add_argument("--theme",default="")
+            a.add_argument("--ref",type=Path,action="append",default=[])
+        elif cmd in ("ticket","record"):
+            a.add_argument("id")
+            if cmd=="record":
+                a.add_argument("--actual",required=True)
+                a.add_argument("--version")
+                a.add_argument("--seed",type=int)
+                a.add_argument("--revised",type=Path)
+        elif cmd=="select":
+            a.add_argument("variant",choices=list("ABC"))
+            a.add_argument("--reason",required=True)
+        elif cmd in ("pack","audit"):
+            a.add_argument("output",type=Path)
+    a=p.parse_args()
+    j=a.job=a.job.resolve()
+    if a.action=="verify":return verify(j)
+    if a.action=="new":return start(a)
+    if a.action=="plan":
+        validate(j)
+        st.plan(j)
+        print("PLAN_ONLY · 未调用工具生图。观察软件和模型能力后再发单")
+        return
+    env=require()
+    if a.action=="ticket": ticket(j,a.id)
+    if a.action=="record": receipt(j,a.id,a)
+    if a.action=="select":
+        receipt(j,a.variant)
+        st.choose(j,a.variant,a.reason)
+    if a.action=="pack": pack(j,a.output.resolve(),env)
+    if a.action=="audit": audit(j,a.output.resolve(),env)
+
+if __name__=="__main__":
+    try:
+        main()
+    except (ValueError,KeyError,IndexError,OSError,TypeError,ET.ParseError,subprocess.SubprocessError,StopIteration,AttributeError) as e:
+        sys.exit("BLOCKED · "+str(e))

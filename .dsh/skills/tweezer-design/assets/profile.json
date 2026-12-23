@@ -1,0 +1,12 @@
+{
+  "planner": "dsh-current",
+  "renderer": "Image 2.6",
+  "provider": "unverified",
+  "version": null,
+  "size": null,
+  "quality": null,
+  "seed": null,
+  "image_input": null,
+  "alpha_output": null,
+  "send_refs": false
+}

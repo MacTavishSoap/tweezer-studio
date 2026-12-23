@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tweezer design: prepare model jobs and assemble Inkscape review documents. Python 3.10+."""
-import argparse, base64, hashlib, json, math, re, shutil, struct, subprocess, sys, tempfile
+import os, argparse, base64, hashlib, json, math, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
+from toolchain import find
 from registered import sheet, MODELS, INDEX, fit_pixel_art, box_in_window
 from xml.etree import ElementTree as ET
 
@@ -163,10 +164,14 @@ def checked(j):
 
 def direction(b):
     s=b["style"]
-    return "\n".join([f"原创主题｜{b['theme']}",b["transfer"],s["form"],s["color"],s["texture"],s["grammar"],"避开｜"+b["avoid"]])
+    extra=[]
+    if "surface" in b:
+        a=b["surface"]
+        extra=[f"整件底色 {a['color']}，{a['balance']}。",a["silhouette"],a["detail"],a["omit"],"以下只指导构图，勿画光影或工艺版。"+b["product"]["craft"]]
+    return "\n".join([f"原创主题｜{b['theme']}",b["transfer"],s["form"],s["color"],s["texture"],s["grammar"],*extra,"避开｜"+b["avoid"]])
 def jobkey(j):
     return hashlib.sha256((digest(j/"input.json")+digest(j/"brief.json")).encode()).hexdigest()[:16]
-def plan(j):
+def plan(j,*,write=True):
     m,b=checked(j)
     key=jobkey(j)
     tasks=[]
@@ -189,14 +194,18 @@ def plan(j):
                 y-=min(ys)
                 W,H=max(xs)-min(xs),max(ys)-min(ys)
             parts.append(f"{l['draw']} 构图参考：从左 {x/W:.0%}、上 {y/H:.0%} 附近起，占画面约 {w/W:.0%} 宽、{h/H:.0%} 高。")
+        if "surface" in b:
+            parts.append("先检查整条的第一视觉落点与留白。底色铺通画带，主体和辅助单元可分别重绘。")
         tasks.append(dict(variant=v["id"],output=f"concepts/{key}-{v['id']}.png",
             reference_candidates=m["references"],prompt="\n".join(parts)))
-    save(j/"plans"/key/"concepts.json",dict(key=key,mode=m["mode"],target="Image 2.6",tasks=tasks))
+    if not write:
+        return tasks
+    save(j/"plans"/key/"concepts.json",dict(key=key,mode=m["mode"],target=b.get("profile",{}).get("renderer","Image 2.6"),tasks=tasks))
     save(j/"plans"/key/"brief.json",b)
     print(j/"plans"/key/"concepts.json")
     return tasks
 
-def choose(j,i,reason,demo=False):
+def choose(j,i,reason,demo=False,*,write=True):
     m,b=checked(j)
     check(bool(reason.strip()),"请记录选择理由")
     key=jobkey(j)
@@ -220,8 +229,12 @@ def choose(j,i,reason,demo=False):
             "轮廓完整，四周少量透明余量。透明背景，不画整件商品、底纸、文字、水印、白边、投影、金属反光或工艺高光。"])
         if l.get("turn",0):
             prompt+=f"\n以上方位指套版后效果。绘画时将它逆时针预转 {l['turn']} 度，之后软件会顺时针转回。"
+        if "surface" in b:
+            prompt+="\n底色仅作配色参照，交付层严格透明。"+l["join"]+"。只画本层，禁止带出相邻图层。"
         items.append(dict(id=l["id"],output=f"art/{rev}-{l['id']}.png",prompt=prompt,reference=None if demo else task["output"]))
-    data=dict(key=key,variant=i,reason=reason,concept_hash=sha,rev=rev,target="Image 2.6",tasks=items)
+    data=dict(key=key,variant=i,reason=reason,concept_hash=sha,rev=rev,target=b.get("profile",{}).get("renderer","Image 2.6"),tasks=items)
+    if not write:
+        return data
     save(d/(rev+"-layers.json"),data)
     save(j/"selection.json",data)
     print(d/(rev+"-layers.json"))
@@ -234,12 +247,12 @@ def run(args):
 def write_svg(p,root):
     ET.ElementTree(root).write(p,encoding="utf-8",xml_declaration=True)
 def inkbin():
-    exe=shutil.which("inkscape.com") or shutil.which("inkscape")
-    check(exe,"未发现 Inkscape。保留任务，安装或配置 PATH 后继续 proof")
-    return exe
+    return find("inkscape")
 def compare_clip(exe,root,layer_id,td,dpi=300):
     # Compare two Inkscape exports of a single layer. Never raster-edit the user's artwork.
-    if not shutil.which("magick"):
+    try:
+        find("magick")
+    except ValueError:
         return None
     sv=td/"probe.svg"
     layer=root.find(f"./{tag('g')}[@id='{layer_id}']")
@@ -250,12 +263,12 @@ def compare_clip(exe,root,layer_id,td,dpi=300):
     export("raw.png")
     layer.set("clip-path",clip)
     export("masked.png")
-    p=subprocess.run(["magick","compare","-metric","AE",str(td/"raw.png"),str(td/"masked.png"),"null:"],capture_output=True,timeout=60)
+    p=subprocess.run([find("magick"),"compare","-metric","AE",str(td/"raw.png"),str(td/"masked.png"),"null:"],capture_output=True,timeout=60)
     check(p.returncode in (0,1),"ImageMagick 比较失败")
     raw=int(float(p.stderr.decode().strip().split()[0]))
     if not raw:
         return {"exact_changes":0,"alpha_over_1pct":0}
-    q=subprocess.run(["magick","compare","-channel","A","-metric","AE","-fuzz","1%",str(td/"raw.png"),str(td/"masked.png"),"null:"],capture_output=True,timeout=60)
+    q=subprocess.run([find("magick"),"compare","-channel","A","-metric","AE","-fuzz","1%",str(td/"raw.png"),str(td/"masked.png"),"null:"],capture_output=True,timeout=60)
     check(q.returncode in (0,1),"无法评估透明度差异")
     return {"exact_changes":raw,"alpha_over_1pct":int(float(q.stderr.decode().strip().split()[0]))}
 
@@ -287,10 +300,10 @@ def proof(j):
         sha=digest(p)
         check(sha not in avoid, "不能将参考图、概念稿或内置样图直接作为正式素材")
         alpha=None
-        if shutil.which("magick"):
-            alpha=run(["magick","identify","-format","%[opaque]",str(p)]).lower()
+        if pixels or shutil.which("magick") or os.environ.get("MAGICK_BIN"):
+            alpha=run([find("magick"),"identify","-format","%[opaque]",str(p)]).lower()
             check(alpha=="false","画面没有透明像素，请真正导出透明背景")
-            check(float(run(["magick",p,"-alpha","extract","-format","%[fx:maxima]","info:"]))>0,"空白透明图层")
+            check(float(run([find("magick"),p,"-alpha","extract","-format","%[fx:maxima]","info:"]))>0,"空白透明图层")
         art_hashes.append(sha)
         x,y,w,h=l["box"]
         ident="td-art-"+l["id"]
@@ -337,6 +350,7 @@ def proof(j):
     print(status,dest)
     if status=="CLIPPED":
         raise ValueError("发生裁切，检查 report.json，回到构图或重绘")
+    return dest
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

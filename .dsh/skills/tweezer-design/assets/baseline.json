@@ -1,0 +1,20 @@
+{
+  "environment": {
+    "os": "Debian 13",
+    "python": "3.12.16",
+    "inkscape": "1.4 (e7c3feb100, 2024-10-09)",
+    "magick": "7.1.1-43 Q16"
+  },
+  "assets": {
+    "ink.png": "c9bbae0d2c219f26919fe8a6d45b88cba8f06dcf7e58b677e3434e88bf20742d",
+    "vine.png": "ef8d825b42c2c275500a7e819fab18e7c50080959b261b73b1d61692a1203788",
+    "bells.png": "35d11fbcc410c3b713158e98048214cf415e02736e709e817aae98a40f2749a8",
+    "product.jpg": "4c5e21d0ab511f75ce272793867ca52834b58f3ebbcb8d77bd02bdb2392b3226",
+    "three-models.png": "701ed2d97ff649d49d0a8de62c45e68ff46baca15e0530d0200c1491c6691b7b",
+    "templates/backing.png": "6530e00e0dfd65c7d9af4a1b07c5e550eddd6348fa06deebe6df0f99bdaf2838",
+    "templates/original.webp": "911e4afa4684c0f28a2899a02a44d751492f5b120fa0373ef285c587bce3c44d",
+    "templates/models.json": "0fab6906acedf3f44af761b39d7e2b8db0ab72c8a77b12a2d3e40b177b7d0842",
+    "templates/placements.json": "3a482c0bb661aa5701aa43ee28148d581a2eb2e45fdd206eb481643f50c62062",
+    "templates/surfaces.json": "224eade00bd03b9a6c3f0167ed7e79d469d3461c7eb79f13ed45ea32b948b045"
+  }
+}

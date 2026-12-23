@@ -1,6 +1,7 @@
 """Read-only template registry. Inkscape performs the rendering, ImageMagick decodes WebP."""
 from pathlib import Path
-import base64, hashlib, json, shutil, subprocess, re
+from toolchain import find
+import base64, hashlib, json, subprocess, re
 from xml.etree import ElementTree as ET
 
 A=Path(__file__).resolve().parents[1]/"assets"
@@ -35,9 +36,7 @@ def sheet(selected):
 
 def fit_pixel_art(p,box,turn=0):
     # Fit the visible ink to the allotted rectangle without resampling its source.
-    if not shutil.which("magick"):
-        raise ValueError("像素套版需 ImageMagick 7 的 magick 命令")
-    fields=subprocess.check_output(["magick",str(p),"-alpha","extract","-threshold","8%","-format","%w %h %@","info:"],timeout=30).decode()
+    fields=subprocess.check_output([find("magick"),str(p),"-alpha","extract","-threshold","8%","-format","%w %h %@","info:"],timeout=30).decode()
     nums=re.fullmatch(r"(\d+) (\d+) (\d+)x(\d+)\+(\d+)\+(\d+)",fields)
     if not nums:
         raise ValueError("无法量取透明素材的可见范围")
