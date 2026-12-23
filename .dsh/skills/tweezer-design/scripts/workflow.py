@@ -17,7 +17,7 @@ def start(args):
     st.start(args)
     j=args.job
     manifest=read(j/"input.json")
-    manifest["workflow"]="0.3.0"
+    manifest["workflow"]="0.4.0"
     save(j/"input.json",manifest)
     b=read(j/"brief.json")
     b["art"]=art.empty()
@@ -52,9 +52,7 @@ def validate(j):
     check(not profile["send_refs"] or profile["image_input"] is True,"未确认图像输入能力，禁止附图")
     for v in b["variants"]:
         layers=v["layers"]
-        roles={x["role"] for x in layers}
-        check("graphic" in roles and roles & {"secondary","pattern","accent"} and "base" not in roles,
-              "整件稿需要主图与独立辅助素材，底色由模板提供。单层花纹仅可试排")
+        check(art.valid_roles(v),"需主图或主纹样，省去辅助素材须写 single_art_reason")
         for layer in layers:
             required(layer,"join")
         spots=v["finish_on"]
@@ -63,7 +61,7 @@ def validate(j):
     return m,b
 
 def modern(m):
-    return m.get("workflow")=="0.3.0"
+    return m.get("workflow") in ("0.3.0","0.4.0")
 
 def preview(j):
     m,b=validate(j)
@@ -184,6 +182,26 @@ def files(folder):
     return {p.relative_to(folder).as_posix():digest(p) for p in sorted(folder.rglob("*"))
             if p.is_file() and p!=folder/"manifest.json"}
 
+def render(root,tmp,bundle,ids,model,targets,finish,note):
+    st.write_svg(bundle/"master.svg",root)
+    objects=run([find("inkscape"),bundle/"master.svg","--query-all"])
+    check(all(i+"," in objects for i in ids),"复开缺层")
+    x,y,u,v=MODELS[model]["bounds"]
+    export(root,tmp,bundle/"whole.png",area=f"{x-12}:{y-12}:{u+12}:{v+12}")
+    stats={}
+    for index,ident in enumerate(ids):
+        path=bundle/"plates"/f"{index:02d}-{ident}.png"
+        export(root,tmp,path,layer=ident)
+        check(list(pic(path)[:2])==INDEX["size_px"],"分层画布不齐")
+        metric=run([find("magick"),path,"-alpha","extract","-threshold","8%","-format","%[fx:mean] %@","info:"])
+        check(float(metric.split()[0])>0,"导出层全空 "+ident)
+        stats[ident]=metric.split()[-1]
+        if ident.startswith("td-art-") and ident.removeprefix("td-art-") in targets:
+            shutil.copyfile(path,bundle/"process"/("target-"+ident+".png"))
+    save(bundle/"process"/"intent.json",dict(note=note,finish=finish,
+         targets=targets,warning="对象位置供沟通。非滴胶版、专色版或打样依据。"))
+    return stats
+
 def pack(j,out,env):
     m,b,_,_=plans(j)
     sel=selection(j)
@@ -210,23 +228,7 @@ def pack(j,out,env):
         ids=["td-ground"]+[x["id"] for x in report["layers"]]
         for task in sel["tasks"]:
             shutil.copyfile(j/task["output"],bundle/"art"/(task["id"]+".png"))
-        st.write_svg(bundle/"master.svg",root)
-        objects=run([find("inkscape"),bundle/"master.svg","--query-all"])
-        check(all(i+"," in objects for i in ids),"复开缺层")
-        x,y,u,v=MODELS[m["model"]]["bounds"]
-        export(root,tmp,bundle/"whole.png",area=f"{x-12}:{y-12}:{u+12}:{v+12}")
-        stats={}
-        for index,ident in enumerate(ids):
-            path=bundle/"plates"/f"{index:02d}-{ident}.png"
-            export(root,tmp,path,layer=ident)
-            check(list(pic(path)[:2])==INDEX["size_px"],"分层画布不齐")
-            metric=run([find("magick"),path,"-alpha","extract","-threshold","8%","-format","%[fx:mean] %@","info:"])
-            check(float(metric.split()[0])>0,"导出层全空 "+ident)
-            stats[ident]=metric.split()[-1]
-            if ident.removeprefix("td-art-") in variant["finish_on"]:
-                shutil.copyfile(path,bundle/"process"/("target-"+ident+".png"))
-        save(bundle/"process"/"intent.json",dict(note=b["product"]["craft"],finish=b["surface"]["finish"],
-             targets=variant["finish_on"],warning="对象位置供沟通。非滴胶版、专色版或打样依据。"))
+        stats=render(root,tmp,bundle,ids,m["model"],variant["finish_on"],b["surface"]["finish"],b["product"]["craft"])
         save(bundle/"layout.json",dict(model=m["model"],theme=b["theme"],style=b["style"],surface=b["surface"],
             roles=b["product"],variant=variant,visible_bounds=stats,toolchain=env["stamp"]["toolchain"],
             inputs=[dict(id=t["id"],sha256=r["asset_sha256"],prompt=t["prompt_sha256"],model=r["model"],
@@ -243,23 +245,25 @@ def verify(out):
     check(data.get("state")=="REVIEW_ONLY" and data.get("production_ready") is False and files(out)==data["files"],"文件缺失、增加或已修改，重新复核")
     layout=read(out/"layout.json")
     layers=layout["variant"]["layers"]
-    check(len(layers)>=2 and (out/"whole.png").is_file() and (out/"process/intent.json").is_file(),"整件或独立素材不完整")
-    check(len(layout["inputs"])==1+len(layers),"交接记录不全")
+    fit=layout.get("origin")=="fit"
+    offset=0 if fit else 1
+    check((art.valid_roles(layout["variant"]) or (fit and len(layers)==1 and layers[0]["role"] in ("graphic","pattern"))) and (out/"whole.png").is_file() and (out/"process/intent.json").is_file(),"整件或独立素材不完整")
+    check(len(layout["inputs"])==offset+len(layers),"交接记录不全")
     master=ET.parse(out/"master.svg").getroot()
     check(master.find("./"+tag("g")+"[@id='td-ground']") is not None,"底色层缺失")
-    for i,(layer,record) in enumerate(zip(layers,layout["inputs"][1:]),1):
+    for i,(layer,record) in enumerate(zip(layers,layout["inputs"][offset:]),1):
         name=layer["id"]
         check(record["id"]==name and digest(out/"art"/(name+".png"))==record["sha256"],"源素材不一致")
         check((out/"plates"/f"{i:02d}-td-art-{name}.png").is_file(),"未找到对位层")
     check((out/"plates/00-td-ground.png").is_file(),"未找到对位底色")
     print("FILES_MATCH · 仅核对交付文件完整性")
 
-def audit(j,out,env):
+def audit(j,out,env,builder=None):
     """Rebuild from locked replies and compare decoded pixels, not timestamps."""
     verify(out)
     with tempfile.TemporaryDirectory() as tmp:
         rebuilt=Path(tmp)/"check"
-        pack(j,rebuilt,env)
+        (builder or pack)(j,rebuilt,env)
         reference=files(rebuilt)
         actual=files(out)
         check(set(actual)==set(reference),"文件集合不同，拒绝交付")

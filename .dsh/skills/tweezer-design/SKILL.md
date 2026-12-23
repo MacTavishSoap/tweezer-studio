@@ -1,6 +1,6 @@
 ---
 name: tweezer-design
-description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件表面设计。处理文字主题、风格图、艺术方向探索、独立绘画提示词、构图、审美评审、工具诊断、Inkscape 分层交付和复现。适合复盘图案过度简化、图层串入其他主体或同一模型换提示词后效果不同的问题。
+description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件表面设计。接收已生成的独立透明 PNG，试款、比底色、决定五项取舍并复排。处理文字主题、风格图、艺术方向探索、独立绘画提示词、构图、审美评审、工具诊断、Inkscape 分层交付和复现。适合复盘图案过度简化、图层串入其他主体或同一模型换提示词后效果不同的问题。
 ---
 
 # 造景镊子设计
@@ -11,6 +11,8 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 先读 [工具手册](references/tools.md)，核对 Python，运行 preflight.py doctor 和 status。缺工具先找路径，有安装授权才用 install-missing，否则明确需要用户安装的工具和命令。首次或变更时跑 qualify。校验未通过仍可离线调研、规划和编译，禁止发单或把预览当成品。DSH 负责规划，用户指定图像工具负责画稿，Inkscape 负责置入和导出，ImageMagick 7 负责量取与比较。只运行随包编排程序，不临时写代码绘画、不描参考图、不给缺失软件找替代渲染器。技术检验只验证文件和环境。
 
+**已有原画时直接进入第 5 步。** 用户认可现成画稿时保留原件，跳过重新调研、生图和模拟回执。若只有认可的文字，没有透明原画，明确缺什么，禁止以旧样图冒充。
+
 ## 2　由主题决定风格
 
 先读 [艺术指导](references/art-direction.md) 和 [运行手册](references/production.md)。用 workflow.py new 创建任务。先打开用户参考或调研当前主题，记录来源、看到了什么、怎样重新画和舍弃什么。没有证据的地方标为假设。还没有写出本次主题的视觉特征前，不看旧图册或带画风的示例。禁止把旧案例中的色板、题材与简化要求默认为用户偏好。
@@ -19,7 +21,7 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 ## 3　构图与绘画分开
 
-打开 [原图](assets/templates/original.webp)、[坐标](assets/templates/models.json) 及 [空间对照](references/composition.md)。上到下为直镊 straight、海豚夹 dolphin、金羽镊 golden-feather，左尖右尾。只在指定 window 内规划图案。三款各一批次，共享主题特征。未给款型时可先按直镊提案，说明假设。厂模另读 [印前边界](references/templates.md)。
+打开 [原图](assets/templates/original.webp)、[坐标](assets/templates/models.json) 及 [空间对照](references/composition.md)。上到下为直镊 straight、海豚夹 dolphin、金羽镊 golden-feather，左尖右尾。只在指定 window 内规划图案。三款各一批次，共享主题特征。未给款型时按构图预选，已有原画则先试三款。厂模另读 [印前边界](references/templates.md)。
 
 在已选艺术方向下比较 A/B/C 三种空间安排，先规划柄宽、动线与停顿。按底色、花纹、图案、点缀、工艺写明角色。打开 [整件示意](assets/product.jpg) 与 [套版反例](assets/three-models.png)，只核对完成度。写每个独立素材的绘画指令并 plan。逐一审阅 concepts.json 与 layers-preview.json。没有看图能力不得假称已看。未授权则停在计划，说明缺口。
 
@@ -29,4 +31,4 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 ## 5　实际交付
 
-在同一项目运行 workflow.py pack、verify、audit。打开 whole.png 与 master.svg，检查主次、线条、空隙和独立层接续。交整件平面预览、可移动素材的 Inkscape 母稿、透明原画、对位层、工艺意图和清单。实物与照片效果单独验证。内置像素模板不放行印刷。阻断时说明原因、保留路径和准确恢复命令。旧批次见 [兼容说明](references/run.md)，不拿旧版验收替代新任务。
+按 [成图选配与交接](references/finish.md) 运行 finish.py compare。实看每款的三个底色，先评主图，再决定是否需要独立花纹、点缀、配角或局部工艺。五项都要决策，可以省略。把款型和取舍写进 choice.json。执行 finish.py pack、workflow.py verify、finish.py audit。复开 master.svg，实看 whole.png、detail.png 和分层接头。未达标另开试排目录，优先只动位置、底色或素材取舍。交整件、分层母稿、独立透明原画、对位层、工艺意图与清单。内置模板只交二维审阅稿。旧批次见 [兼容说明](references/run.md)。阻断时说明原因、保留路径和恢复命令。

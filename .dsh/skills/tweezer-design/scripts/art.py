@@ -104,14 +104,20 @@ def concept(b,v):
            ". No product, lettering, layout guides, frame or cast shadows."]
     return clean("\n".join(parts))
 
+def valid_roles(v):
+    layers=v["layers"]
+    roles={x["role"] for x in layers}
+    why=v.get("single_art_reason")
+    return ("base" not in roles and bool(roles & {"graphic","pattern"}) and
+            (len(layers)>1 or (isinstance(why,str) and len(why.strip())>=6)))
+
 def validate(b,refs):
     research(b,refs)
     route=chosen(b)
     samples=[]
     for v in b["variants"]:
         layers=v["layers"]
-        insist(any(l["role"]=="graphic" for l in layers) and
-                any(l["role"] in ("accent","secondary","pattern") for l in layers),"需主图和辅助素材")
+        insist(valid_roles(v),"需主图或主纹样，省去辅助素材须写 single_art_reason")
         concept(b,v)
         for layer in layers:
             insist(layer["direction_id"]==route["id"],"素材仍指向其他艺术方向，检查画法后再编译")

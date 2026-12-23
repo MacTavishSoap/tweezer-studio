@@ -94,6 +94,15 @@ class Offline(unittest.TestCase):
                 flow("ticket",j,"lantern",bad="全部退回")
                 form["decision"]="accept"
                 save(path,form)
+        import finish, argparse
+        with patch.object(finish,"BASE",j/"no-demo-assets"):
+            trial=j/"trial"
+            trial.mkdir()
+            args=argparse.Namespace(layout=None,from_job=j,theme="",main=None,pattern=None,accent=None,
+                demo=False,box=None,turn=None,model=None,use=["lantern"],colors=None)
+            fit=finish.prepare(args,trial)
+            self.assertEqual(fit["omitted"],["tag"])
+            self.assertEqual(fit["assets"]["lantern"]["sha256"],fit["receipts"]["lantern"]["asset"])
         out=j/"out"
         with self.assertRaisesRegex(ValueError,"内置样图"):
             workflow.pack(j,out,preflight.require())

@@ -10,9 +10,9 @@
 
 ## 操作和验收
 
-按 references/production.md 调用 workflow.py。先 new，按 references/art-direction.md 填本题证据和 D1/D2/D3，到 explore 比较画法。选定画法后做 A/B/C 的布局与逐层指令。运行 plan 预览全部图层，授权后才按单项 ticket、调用已配置工具、record。概念实际看图后填写审美表并 review，允许全部退回。仅 accept 可 select，逐层重复交接。独立素材不附整张概念图。未授权的服务不得接触用户参考图。真实交付通过 pack、verify 和 audit。验收时从已登记原画在 Inkscape 复排，并核对 AUDIT_MATCH。失败给出停在哪一步、原因、已保留文件、可执行的恢复命令。不允许旧版脚本、拼图或重写回执绕过核对。
+已有获准的透明原画直接按 references/finish.md 执行 finish.py compare，跳过生图流程。只有截图或提示词时禁止用旧图冒充。新主题按 references/production.md 调用 workflow.py。先 new，按 references/art-direction.md 填本题证据和 D1/D2/D3，到 explore 比较画法。选定画法后做 A/B/C 的布局与逐层指令。运行 plan 预览全部图层，授权后才按单项 ticket、调用已配置工具、record。概念实际看图后填写审美表并 review，允许全部退回。仅 accept 可 select，逐层重复交接。独立素材不附整张概念图。未授权的服务不得接触用户参考图。拿到登记素材后按 references/finish.md 做 compare --from-job，实看候选再写 choice.json。真实交付依次用 finish.py pack、workflow.py verify 和 finish.py audit。验收时从已登记原画在 Inkscape 复排，并核对 AUDIT_MATCH。失败给出停在哪一步、原因、已保留文件、可执行的恢复命令。不允许旧版脚本、拼图或重写回执绕过核对。
 
-原画和对位层分开。每款需要底色、主图、独立辅助单元、整件平面预览、工艺说明和分层母稿。审美须看图判断，工艺须打样。不能把像素预览说成实物或印刷稿。没有使用过的工具不得声称已经联调。
+原画和对位层分开。每款需要底色、主图或主纹样、整件平面预览、工艺说明和分层母稿。按实际需要添加独立辅助素材。五项均需说明，允许内含或省略。审美须看图判断，工艺须打样。不能把像素预览说成实物或印刷稿。没有使用过的工具不得声称已经联调。
 
 禁止在设计任务中改校验器、审批自己的环境例外或以自动升级为由覆盖人工作品。不自动建远端或推送。保留历史，按 README 单独管理入选案例。
 

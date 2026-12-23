@@ -1,8 +1,25 @@
-# 造景贴纸镊子设计工作室 · v0.3.0
+# 造景贴纸镊子设计工作室 · v0.4.0
 
 DSH 项目版。内含直镊、海豚夹、金羽镊三款固定底图、图例、完整 brief 样本、工具安装指引、离线套版基准和交付核对程序。默认不发起任何图像请求。
 
-## 这版改变了什么
+## 已有满意的原画
+
+把独立透明 PNG 放在项目 jobs 下，告诉 DSH 文件名。调位置和换底色不需要再生图。
+
+> 读取 AGENTS.md 和成图选配手册。使用 jobs/input/wave.png 作为唯一主画，主题神奈川，不要调用生图。离线试三款三色，保住浪爪负形。看完整件选一个，判断是否还需要独立花纹、点缀、图案或特殊工艺。先给我看最推荐的一款和备选底色。交付母稿、分层和复排结果。没有看到原画就说明缺口，不要虚构。
+
+[成图选配手册](.dsh/skills/tweezer-design/references/finish.md) 包括外部原画、已登记批次和自定布局三种入口。完成下文工具校准后，可手动执行以下命令。必须在 compare 后实看并填写 choice.json 才能继续。F 和 OUT 代指试排和交付目录。
+
+```powershell
+$K = ".dsh/skills/tweezer-design"
+py -3 "$K/scripts/finish.py" compare jobs/fit-01 --main jobs/input/wave.png --theme "神奈川"
+# 审阅 jobs/fit-01/comparison.png，填写 jobs/fit-01/choice.json
+py -3 "$K/scripts/finish.py" pack jobs/fit-01 jobs/out-01
+py -3 "$K/scripts/workflow.py" verify jobs/out-01
+py -3 "$K/scripts/finish.py" audit jobs/fit-01 jobs/out-01
+```
+
+## 从主题开始
 
 - 先为当前主题找视觉证据，分清参考中的必留特征与可以重画的对象。D1/D2/D3 比较媒介、笔触和节奏。选定一个画法后才比较 A/B/C 空间方案。
 - 分层原画只编译本层七段绘画指令。概念中的完整叙事、工厂条件、邻层名称和整张概念图不再自动带入。发单前能直接阅读每一层最终文本。专属词检查依赖填写的别名，不能发现所有隐含冲突。
@@ -14,7 +31,7 @@ DSH 项目版。内含直镊、海豚夹、金羽镊三款固定底图、图例�
 新目录中执行下列命令。已有本地项目时见后文的升级方式。
 
 ```powershell
-git clone .\tweezer-studio-v0.3.0.bundle tweezer-studio
+git clone .\tweezer-studio-v0.4.0.bundle tweezer-studio
 cd tweezer-studio
 dsh
 ```
@@ -34,7 +51,7 @@ DSH 未自动发现时让它按上述路径读取。项目目录只包含规则�
 | 视觉目标 | 工具基准 |
 |---|---|
 | ![整件设计目标](.dsh/skills/tweezer-design/assets/product.jpg) | ![旧版试排](.dsh/skills/tweezer-design/assets/three-models.png) |
-| 从柄面底色、局部尺度、留白和材质关系判断完整性。图中产品轮廓不能替代你的三款底图。 | 只验证工具能否复现固定素材的旧排版。单层花纹不能通过完整交付。 |
+| 从柄面底色、局部尺度、留白和材质关系判断完整性。图中产品轮廓不能替代你的三款底图。 | 只验证工具能否复现固定素材的旧排版。孤立贴花缺少整件决策。 |
 
 [艺术指导与字段填写](.dsh/skills/tweezer-design/references/art-direction.md) · [纸灯完整任务](.dsh/skills/tweezer-design/assets/demo/lantern.json) · [审美评审](.dsh/skills/tweezer-design/references/review.md) · [看图转译](.dsh/skills/tweezer-design/references/atlas.md) · [空间规划](.dsh/skills/tweezer-design/references/composition.md) · [软件安装与操作经验](.dsh/skills/tweezer-design/references/tools.md) · [生产步骤](.dsh/skills/tweezer-design/references/production.md) · [打样边界](.dsh/skills/tweezer-design/references/templates.md)
 
@@ -73,15 +90,15 @@ py -3 "$K/scripts/workflow.py" plan jobs/offline-01
 
 先在 DSH 配好模型和授权。让 DSH 查看工具说明，填写本批 brief.json 的 profile。缺少真实标识或不确定能否输出透明 PNG 时可先编译方案，禁止直接批量付费。每个请求锁定提示词、允许的参考和输出名，登记模型实际回执及图像哈希。要求透明素材时，模型若只给白底，整件流程会停止，需要独立解决透明交付能力。
 
-新主题先只选一个方向校准。定稿后保存原始返回和整个 jobs 批次，重排同稿无需再次生图。仓库没有接入用户本机的 DSH 或 Image 2.6，没有验证 Windows 实机。实测环境见 [baseline.json](.dsh/skills/tweezer-design/assets/baseline.json)。换平台可能产生抗锯齿差异，严格模式会报告而不会自动放行。实际测试运行 `python3 tests/test_art.py`、`python3 tests/test_flow.py` 和 `python3 tests/check_models.py`，仅用离线测试数据。
+新主题先只选一个方向校准。定稿后保存原始返回和整个 jobs 批次，重排同稿无需再次生图。仓库没有接入用户本机的 DSH 或 Image 2.6，没有验证 Windows 实机。实测环境见 [baseline.json](.dsh/skills/tweezer-design/assets/baseline.json)。换平台可能产生抗锯齿差异，严格模式会报告而不会自动放行。实际测试运行 `python3 tests/test_art.py`、`python3 tests/test_flow.py` 、`python3 tests/test_finish.py` 和 `python3 tests/check_models.py`，仅用离线测试数据。
 
 ## 交付检查
 
-操作前可用 `git diff --exit-code v0.3.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，J、OUT 换成实际绝对路径。必须保留完整 J，先完成该克隆的 qualify。
+操作前可用 `git diff --exit-code v0.4.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，F、OUT 换成实际绝对路径。必须保留试排 F，登记任务另保留完整 J，先完成该克隆的 qualify。
 
 ```powershell
 py -3 "$K/scripts/workflow.py" verify OUT
-py -3 "$K/scripts/workflow.py" audit J OUT
+py -3 "$K/scripts/finish.py" audit F OUT
 ```
 
 脚本能拒收流程不符的交付，无法拦截宿主在流程外使用任意工具，也无法独立证明模型回执的真实性。若要系统级限制，需由 DSH 宿主另设工具权限。项目没有改动全局权限。当前只输出二维整件平面审阅包，不生成摄影光效或工厂专色版。工艺目标文件只指示位置。
@@ -92,11 +109,11 @@ py -3 "$K/scripts/workflow.py" audit J OUT
 
 ```powershell
 git status --short
-git fetch ..\tweezer-studio-v0.3.0.bundle tag v0.3.0
-git merge --ff-only v0.3.0
+git fetch ..\tweezer-studio-v0.4.0.bundle tag v0.4.0
+git merge --ff-only v0.4.0
 ```
 
-若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.3 v0.3.0` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
+若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.4 v0.4.0` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
 
-- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。v0.3.0 新增艺术方向探索、提示词回归和审美评审。旧 examples 仅作回归。
+- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。v0.3.0 新增艺术方向探索、提示词回归和审美评审。v0.4.0 加入透明原画试排、比色与取舍。旧 examples 仅作回归。
 - 设计变化用独立分支，每次记录一个变量、盲评理由与打样反馈。jobs、.cache、私有参考和本地密钥默认忽略。重要批次另行备份，只有获准保留的内容才进版本库。
