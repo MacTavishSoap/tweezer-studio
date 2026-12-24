@@ -69,7 +69,7 @@ def clean(text):
     insist(not match,"技术字段混入绘画描述 "+(match.group() if match else ""))
     return text
 
-def asset(v,l,fit=False):
+def asset(v,l,fit=False,mode=None):
     # An asset is a standalone art order. Never inherit the entire scene or siblings.
     spec=l["illustration"]
     words(spec,SECTIONS)
@@ -84,7 +84,10 @@ def asset(v,l,fit=False):
               +("high" if w>=h else "wide")+". Measure the ink itself, excluding transparent padding. "
               "Achieve the proportion by composing the drawing, never by stretching it.")
         if l["role"] in ("graphic","pattern") and max(w,h)>=4*min(w,h):
-            note+=" Keep a strong focal mass. Develop its own contours into a long, legible taper. Avoid a compact badge in empty space."
+            if mode in ("repeat","hybrid","palette","material"):
+                note+=" Carry the chosen rhythm across the long axis. Let gaps and changing intervals remain legible at small scale."
+            else:
+                note+=" Keep a strong focal mass. Develop its own contours into a long, legible taper. Avoid a compact badge in empty space."
         lines[lines.index("COMPOSITION")+1]+="\n"+note
     prompt=clean("\n\n".join(lines))
     insist(re.search("transparent background|transparent backdrop|透明背景|透明底",spec["output"],re.I),
@@ -103,12 +106,12 @@ def asset(v,l,fit=False):
                l["id"]+" 已认可提示词发生变化，另开批次再改")
     return prompt
 
-def concept(b,v,model=None):
+def concept(b,v,model=None,opening=None):
     r=chosen(b)
     # No layer exclusions, factory tolerances or revision notes belong in the whole image.
-    parts=[b["theme"],"ART DIRECTION",r["medium"],*b["art"]["identity"],
+    parts=[opening or b["theme"],"ART DIRECTION",r["medium"],*b["art"]["identity"],
            "DRAWING LANGUAGE",r["mark"],r["palette"],r["rhythm"],
-           "COMPOSITION",v["focus"],v["flow"],v["rest"],*(l["draw"] for l in v["layers"]),
+           "COMPOSITION",v["focus"],v["flow"],v["rest"],*(() if opening else (l["draw"] for l in v["layers"])),
            "QUALITY",b["style"]["texture"],"AVOID",b["avoid"],
            "OUTPUT","One horizontal surface illustration on "+b["surface"]["color"]+
            ". No product, lettering, layout guides, frame or cast shadows."]
@@ -128,6 +131,9 @@ def concept(b,v,model=None):
             "SURFACE",surface["color"],surface["balance"],appearance,
             "Layout on the actual handle. One connected visual gesture with changing scale, "
             "not two small emblems floating far apart. Preserve breathing room around the gesture."]
+        if opening and b["translation"]["mode"] in ("repeat","hybrid","palette","material"):
+            parts[-1]=("Read the surface as a whole. Sustain the rhythm down the handle using changes "
+                       "in scale, density or unprinted space. Let the ground participate.")
         for item in v["layers"]:
             x0,y0,w,h=item["box"]
             parts.append(f'{item["draw"]} Placement along the full length from the tip: '
@@ -141,17 +147,17 @@ def valid_roles(v):
     return ("base" not in roles and bool(roles & {"graphic","pattern"}) and
             (len(layers)>1 or (isinstance(why,str) and len(why.strip())>=6)))
 
-def validate(b,refs,fit=False):
+def validate(b,refs,fit=False,guarded=False):
     research(b,refs)
     route=chosen(b)
     samples=[]
     for v in b["variants"]:
         layers=v["layers"]
         insist(valid_roles(v),"需主图或主纹样，省去辅助素材须写 single_art_reason")
-        concept(b,v)
+        if not guarded:concept(b,v)
         for layer in layers:
             insist(layer["direction_id"]==route["id"],"素材仍指向其他艺术方向，检查画法后再编译")
-            prompt=asset(v,layer,fit)
+            prompt=asset(v,layer,fit,b["translation"]["mode"] if guarded else None)
             samples.append({"variant":v["id"],"id":layer["id"],"prompt":prompt,
                             "sha256":hashlib.sha256(prompt.encode()).hexdigest()})
     return samples

@@ -59,6 +59,15 @@ class Fit(unittest.TestCase):
         cmd("finish","pack",d,"out",bad="accept")
         c["review"].update(viewer="offline fixture",first_read="test",connection="test",material="test",
                            accent_decision="test",decision="accept")
+        p=c["review"]["perception"]
+        p.update(reads_as="fixture",match="misread",appeal="candidate",
+                 reason_to_choose="detail",substitute="plain")
+        save(d/"choice.json",c)
+        cmd("finish","pack",d,"out",bad="主体误读")
+        p.update(match="aligned",appeal="uncertain")
+        save(d/"choice.json",c)
+        cmd("finish","pack",d,"out",bad="选购理由")
+        p.update(appeal="candidate")
         save(d/"choice.json",c)
         cmd("finish","pack",d,"out")
         self.assertIn("linearGradient",Path("out/master.svg").read_text(encoding="utf-8"))

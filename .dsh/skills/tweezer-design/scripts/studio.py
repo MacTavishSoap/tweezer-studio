@@ -4,6 +4,7 @@ import os, argparse, base64, hashlib, json, math, re, shutil, struct, subprocess
 from pathlib import Path
 from toolchain import find
 import art
+import critique
 from registered import sheet, MODELS, INDEX, fit_pixel_art, box_in_window
 from xml.etree import ElementTree as ET
 
@@ -124,6 +125,15 @@ def start(o, demo=False):
     print(j, manifest["mode"], wh, manifest["units"])
     print("下一步：填写 brief.json 后运行 plan。图片中的具体对象不可直接当作素材。")
 
+def modern(m):
+    return m.get("workflow") in ("0.3.0","0.4.0","0.5.0",critique.VERSION)
+
+def whole(m):
+    return m.get("workflow") in ("0.5.0",critique.VERSION)
+
+def guarded(m):
+    return m.get("workflow")==critique.VERSION
+
 def checked(j):
     m,b=read(j/"input.json"),read(j/"brief.json")
     for f,sha in m["hashes"].items():
@@ -161,9 +171,10 @@ def checked(j):
             if m["mode"]=="registered":
                 check(box_in_window(z,m["window"]),f"画框未进入本款试排区 {v['id']}/{ident}。查 models.json 的 window")
                 check(layer.get("turn",0) in (0,90,180,270),"turn 只能为 0 / 90 / 180 / 270")
-    if m.get("workflow") in ("0.3.0","0.4.0","0.5.0"):
+    if modern(m):
         check("art" in b,"新版需填艺术卡，旧简报不可直接覆盖新任务")
-        art.validate(b,m["references"],m.get("workflow")=="0.5.0")
+        if guarded(m):critique.validate(b)
+        art.validate(b,m["references"],whole(m),guarded(m))
     return m,b
 
 def direction(b):
@@ -180,10 +191,11 @@ def plan(j,*,write=True):
     key=jobkey(j)
     tasks=[]
     for v in b["variants"]:
-        if m.get("workflow") in ("0.3.0","0.4.0","0.5.0"):
+        if modern(m):
             tasks.append(dict(variant=v["id"],output=f"concepts/{key}-{v['id']}.png",
                  reference_candidates=m["references"] if b["profile"]["send_refs"] else [],
-                 prompt=art.concept(b,v,m["model"] if m.get("workflow")=="0.5.0" else None)))
+                 prompt=art.concept(b,v,m["model"] if whole(m) else None,
+                                    critique.direction(b) if guarded(m) else None)))
             continue
         t=b["product"]
         parts=[direction(b),"绘制一张独立的平面装饰概念稿，画面只含装饰，不画镊子、排版框、标尺或文字。",
@@ -229,9 +241,9 @@ def choose(j,i,reason,demo=False,*,write=True):
     sha=digest(concept) if not demo else "offline"
     rev=key+"-"+i+"-"+sha[:8]
     for l in v["layers"]:
-        if m.get("workflow") in ("0.3.0","0.4.0","0.5.0"):
+        if modern(m):
             items.append(dict(id=l["id"],output=f"art/{rev}-{l['id']}.png",
-                               prompt=art.asset(v,l,m.get("workflow")=="0.5.0"),reference=None))
+                               prompt=art.asset(v,l,whole(m),b["translation"]["mode"] if guarded(m) else None),reference=None))
             continue
         w,h=l["box"][2:]
         if m["mode"]=="registered" and l.get("turn",0) in (90,270):

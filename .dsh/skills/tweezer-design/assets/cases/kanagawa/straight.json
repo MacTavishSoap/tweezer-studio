@@ -1,4 +1,18 @@
 {
+  "translation": {
+    "mode": "scene",
+    "visual_title": "近浪与远峰",
+    "unit": "水势向内反扣，在开口中露出远处小形。",
+    "variations": [
+      "长线折为碎沫。"
+    ],
+    "join_rule": "保留弯曲的露底，大小两形不相撞。",
+    "misread": "闭合徽章",
+    "risk_cues": [
+      "圆框",
+      "对称"
+    ]
+  },
   "theme": "神奈川 · 金线夜潮",
   "evidence": [
     "近浪的弧形缺口将远景压得很小，大与小互相衬托。",

@@ -1,10 +1,25 @@
-# 造景贴纸镊子设计工作室 · v0.5.0
+# 造景贴纸镊子设计工作室 · v0.6.0
 
 DSH 项目版。内含直镊、海豚夹、金羽镊三款固定底图、图例、完整 brief 样本、工具安装指引、离线套版基准和交付核对程序。默认不发起任何图像请求。
 
-## 已有失败稿，先这样交给 DSH
+## 直接交给 DSH
 
-> 按 AGENTS.md 读取新版流程。只用已有的独立透明原画，不生图。找到这批神奈川原任务和素材，先按原位套版，再试主浪独立、主浪与船靠近、有延伸水纹时加上延伸三种构图，保持同款同底比较。只用真实存在的素材。先看整把，再打开 visibility.json 对照。遇到 RECOMPOSE 说明是比例、间距还是色底问题，最多重排两轮。全部不行就退回，别替我批准例外。保留最好的整件供我看，不许直接宣称定稿。
+> 读 AGENTS.md，按新版流程处理我的主题。先找出丢掉原作中的所有物件之后仍然成立的关系。比较三种画法，选一案，在实际镊子模板里做三种空间布局。逐案展示底色、花纹、图案、点缀和工艺的取舍，以及最容易被看错的地方。审完计划和分层提示词后停下来，不发单、不生图。
+
+[转译方式、预审示例与退稿对照](.dsh/skills/tweezer-design/references/translation.md) · [实看和反馈](.dsh/skills/tweezer-design/references/review.md)
+
+| 环节 | DSH 做什么 | 哪些结果不能继续 |
+|---|---|---|
+| 设计 | 先选场景、母题、连续纹样、配色、材质或混合路径。连续纹样可以独立成款 | 没有转译卡、变化或接续关系 |
+| plan | 按本题的误读线索扫描整件与独立图层，在 precheck 下分别复核 | 未审当前案，或风险共现且无反证 |
+| review | 缩图观察第一眼，比较常见替代款，核对窗口。读取有效 decision 和 blockers | 被误认、吸引力不确定、无法套版或用户退回。高分也拦截 |
+| compare / pack | 在原模板比较三底，重新填 review.perception，打包前复核来源批次 | 沿用概念图结论、已失效的选择或未解决的技术问题 |
+
+这些程序检查填报的结构、指令文本和前后记录。它们不能独立看图，也不能证明有人愿意购买。可以三案全退。审稿意见与真实用户意见分开记录。
+
+## 已有失败稿
+
+> 先判定问题是形状误读、缺少选购理由，还是模板上的尺寸和接续失效。前两项回到设计关系并保留原稿。只有套版失败才用已有独立透明原画等比重排，固定底色和款型作比较，最多两轮。只有概念图时不切图、不拉伸，不自动重画。
 
 [整件案例与退稿依据](.dsh/skills/tweezer-design/references/whole-object.md) · [重排与渐变操作](.dsh/skills/tweezer-design/references/finish.md)。更新后先重新 qualify。默认阈值可在后续开发中用认可样本校准。两图相隔再远也不会把中间的空白算作有效覆盖。图片比例没对齐时不要直接测截图。
 
@@ -37,7 +52,7 @@ py -3 "$K/scripts/finish.py" audit jobs/fit-01 jobs/out-01
 新目录中执行下列命令。已有本地项目时见后文的升级方式。
 
 ```powershell
-git clone .\tweezer-studio-v0.5.0.bundle tweezer-studio
+git clone .\tweezer-studio-v0.6.0.bundle tweezer-studio
 cd tweezer-studio
 dsh
 ```
@@ -59,7 +74,7 @@ DSH 未自动发现时让它按上述路径读取。项目目录只包含规则�
 | ![整件设计目标](.dsh/skills/tweezer-design/assets/product.jpg) | ![旧版试排](.dsh/skills/tweezer-design/assets/three-models.png) |
 | 从柄面底色、局部尺度、留白和材质关系判断完整性。图中产品轮廓不能替代你的三款底图。 | 只验证工具能否复现固定素材的旧排版。孤立贴花缺少整件决策。 |
 
-[艺术指导与字段填写](.dsh/skills/tweezer-design/references/art-direction.md) · [纸灯完整任务](.dsh/skills/tweezer-design/assets/demo/lantern.json) · [审美评审](.dsh/skills/tweezer-design/references/review.md) · [看图转译](.dsh/skills/tweezer-design/references/atlas.md) · [空间规划](.dsh/skills/tweezer-design/references/composition.md) · [软件安装与操作经验](.dsh/skills/tweezer-design/references/tools.md) · [生产步骤](.dsh/skills/tweezer-design/references/production.md) · [打样边界](.dsh/skills/tweezer-design/references/templates.md)
+[艺术指导与字段填写](.dsh/skills/tweezer-design/references/art-direction.md) · [金羽镊连续折纹样本](.dsh/skills/tweezer-design/assets/demo/pleats.json) · [纸灯完整任务](.dsh/skills/tweezer-design/assets/demo/lantern.json) · [审美评审](.dsh/skills/tweezer-design/references/review.md) · [看图转译](.dsh/skills/tweezer-design/references/atlas.md) · [空间规划](.dsh/skills/tweezer-design/references/composition.md) · [软件安装与操作经验](.dsh/skills/tweezer-design/references/tools.md) · [生产步骤](.dsh/skills/tweezer-design/references/production.md) · [打样边界](.dsh/skills/tweezer-design/references/templates.md)
 
 ## 离线验收
 
@@ -78,7 +93,7 @@ py -3 "$K/scripts/workflow.py" explore jobs/offline-01
 py -3 "$K/scripts/workflow.py" plan jobs/offline-01
 ```
 
-神奈川文字回归只需 Python，缺排版工具时也能独立执行 benchmark。查看新批次 plans 下的 directions.json、concepts.json、layers-preview.json。最后一个文件里 A 案 crest 应与[获认可的提示词](.dsh/skills/tweezer-design/assets/cases/kanagawa/approved.txt)正文一致。其余指令是待验证的设计假设。固定基准只用于测试，勿将画风强加给其他主题。
+神奈川文字回归只需 Python，缺排版工具时也能独立执行 benchmark。查看新批次 plans 下的 directions.json、concepts.json、layers-preview.json。在 layers-preview.json 里 A 案 crest 应与[获认可的提示词](.dsh/skills/tweezer-design/assets/cases/kanagawa/approved.txt)正文一致。其余指令是待验证的设计假设。固定基准只用于测试，勿将画风强加给其他主题。
 
 | 信号 | 处理 |
 |---|---|
@@ -87,20 +102,31 @@ py -3 "$K/scripts/workflow.py" plan jobs/offline-01
 | RENDER_DRIFT | 对照版本与 .cache/tweezer/drift.png，保留原基准，不能降阈值蒙混 |
 | QUALIFIED | 旧试排复演逐像素相同，图像模型与审美尚未验证 |
 | PROMPT_MATCH | 获认可的主浪绘画文本匹配，未发单 |
+| PRECHECK | 每案一份，命中是复核提醒。零命中也要阅读提示词 |
+| FEEDBACK_RECORDED | 用户意见已单独记录。复审后再决定是否重选和重排 |
 | REVIEW_REQUIRED | 实看图片后填写评审，技术风险单列 |
 | PLAN_ONLY / PENDING | 只有任务，未实际调用图像工具 |
 | REVIEW_ONLY | 整件平面审阅包，尚需看图 |
 | AUDIT_MATCH | 按锁定素材在 Inkscape 重新排版，母稿与导出结果通过比较 |
 
+## 用户给出反馈时
+
+仅用于已登记的 v0.6 真实概念。J、A 和反馈原意替换为实际值，绝不把示例意见当成用户反馈。keep、revise、reject 表示明确保留、退修或淘汰。任何追加都会让已选评审失效，不能沿用旧试排打包。纯套版意见只改试排。旧任务回放原版本，不得改版本号绕过检查。
+
+```powershell
+py -3 "$K/scripts/workflow.py" feedback J A revise --evidence "用户对本图的实际意见"
+py -3 "$K/scripts/workflow.py" review J A
+```
+
 ## 换自己的模型
 
 先在 DSH 配好模型和授权。让 DSH 查看工具说明，填写本批 brief.json 的 profile。缺少真实标识或不确定能否输出透明 PNG 时可先编译方案，禁止直接批量付费。每个请求锁定提示词、允许的参考和输出名，登记模型实际回执及图像哈希。要求透明素材时，模型若只给白底，整件流程会停止，需要独立解决透明交付能力。
 
-新主题先只选一个方向校准。定稿后保存原始返回和整个 jobs 批次，重排同稿无需再次生图。仓库没有接入用户本机的 DSH 或 Image 2.6，没有验证 Windows 实机。实测环境见 [baseline.json](.dsh/skills/tweezer-design/assets/baseline.json)。换平台可能产生抗锯齿差异，严格模式会报告而不会自动放行。实际测试运行 `python3 tests/test_art.py`、`python3 tests/test_flow.py` 、`python3 tests/test_finish.py` 和 `python3 tests/check_models.py`，仅用离线测试数据。
+新主题先只选一个方向校准。定稿后保存原始返回和整个 jobs 批次，重排同稿无需再次生图。仓库没有接入用户本机的 DSH 或 Image 2.6，没有验证 Windows 实机。实测环境见 [baseline.json](.dsh/skills/tweezer-design/assets/baseline.json)。换平台可能产生抗锯齿差异，严格模式会报告而不会自动放行。开发回归运行 `python3 -m unittest discover -s tests -v` 和 `python3 tests/check_models.py`，仅用离线测试数据。
 
 ## 交付检查
 
-操作前可用 `git diff --exit-code v0.5.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，F、OUT 换成实际绝对路径。必须保留试排 F，登记任务另保留完整 J，先完成该克隆的 qualify。
+操作前可用 `git diff --exit-code v0.6.0 -- AGENTS.md .dsh/skills/tweezer-design` 检查跟踪文件差异，另用 `git status --short` 检查额外文件。担心 DSH 自行修改程序时，在可信的新克隆中用下面的命令检查原批次与交付目录，F、OUT 换成实际绝对路径。必须保留试排 F，登记任务另保留完整 J，先完成该克隆的 qualify。
 
 ```powershell
 py -3 "$K/scripts/workflow.py" verify OUT
@@ -111,15 +137,15 @@ py -3 "$K/scripts/finish.py" audit F OUT
 
 ## 从旧项目升级与保存
 
-在旧克隆根目录，确认工作区干净。下方假设新 bundle 与旧项目目录同级。
+在旧克隆根目录，确认工作区干净，先用 `git remote -v` 确认远端。下方假设新 bundle 与旧项目目录同级。
 
 ```powershell
 git status --short
-git fetch ..\tweezer-studio-v0.5.0.bundle tag v0.5.0
-git merge --ff-only v0.5.0
+git fetch ..\tweezer-studio-v0.6.0.bundle tag v0.6.0
+git merge --ff-only v0.6.0
 ```
 
-若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.5 v0.5.0` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
+若已各自提交导致不能快进，保留原分支，用 `git switch -c upgrade/0.6 v0.6.0` 单独查看新版。切勿强制覆盖本地改动。离线克隆的 origin 为本地文件，请自行将仓库地址配置成自己的私有远端。模板与示例已在历史里，公开前核对授权。
 
-- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。v0.3.0 新增艺术方向探索、提示词回归和审美评审。v0.4.0 加入透明原画试排、比色与取舍。v0.5.0 加入整件预演、可见范围检测、重排和渐变。旧 examples 仅作回归。
+- template-v1 固定 WebP 与基础测量。v0.1.0 为花枝试排。v0.2.0 增加整件流程、软件检查与审计。v0.3.0 新增艺术方向探索、提示词回归和审美评审。v0.4.0 加入透明原画试排、比色与取舍。v0.5.0 加入整件预演、可见范围检测、重排和渐变。v0.6.0 加入转译方式、发单前误读检查、分阶段退稿与用户反馈复核。旧 examples 仅作回归。
 - 设计变化用独立分支，每次记录一个变量、盲评理由与打样反馈。jobs、.cache、私有参考和本地密钥默认忽略。重要批次另行备份，只有获准保留的内容才进版本库。

@@ -5,6 +5,7 @@ from xml.etree import ElementTree as ET
 import visibility as vis
 import studio as st
 import workflow as wf
+import critique
 from studio import BASE, check, digest, read, save, pic, run, tag
 from registered import sheet, INDEX, MODELS, LINK, INK, fit_pixel_art, box_in_window
 from preflight import require
@@ -120,6 +121,7 @@ def prepare(args,d):
         check(not args.model or args.model==m["model"],"批次沿用锁定款型")
         args.model=m["model"]
         draft["receipts"]={}
+        if st.guarded(m):draft["possible_misread"]=b["translation"]["misread"]
         if wf.modern(m):
             draft["review"]=read(j/"selected-review.json")
         active=set(args.use or [l["id"] for l in variant["layers"]])
@@ -166,7 +168,7 @@ def prepare(args,d):
     bins=palette(artdir/(hero+".png"))
     draft.update(main=hero,assets=stats,dominant_colors=bins[:6],bases=options(bins,args.colors),
                  template=INDEX["sha256"],models={})
-    draft["format"]="0.5.0"
+    draft["format"]=critique.VERSION
     if args.from_job and not args.colors:
         suggested=draft["proposed_base"].upper()
         if suggested not in [o["color"] for o in draft["bases"]]:
@@ -302,7 +304,7 @@ def board(d,plan):
     save(d/"choice.json",dict(visibility=digest(d/"visibility.json"),comparison=digest(d/"comparison.png"),plan=digest(d/"fit.json"),
         model="",base="",why_model="",why_base="",graphic="",pattern="",accent="",craft="flat",
         targets=[],why_craft="",observed="",review=dict(viewer="",first_read="",connection="",
-        material="",accent_decision="",decision="pending"),exception=None))
+        material="",accent_decision="",decision="pending",perception=critique.perception(final=True)),exception=None))
 
 def compare(args):
     j=args.job.resolve()
@@ -313,6 +315,9 @@ def compare(args):
         d.mkdir()
         plan=prepare(args,d)
         save(d/"fit.json",plan)
+        if args.from_job:
+            # Local pointer only. It never enters a shared bundle.
+            save(d/"source-job.local.json",dict(path=str(args.from_job.resolve())))
         board(d,plan)
         d.rename(j)
     colors=[o["color"] for o in plan["bases"]]
@@ -339,12 +344,13 @@ def main():
         p=sub.add_parser(cmd)
         p.add_argument("job",type=Path)
         p.add_argument("out",type=Path)
+        if cmd=="pack":p.add_argument("--from-job",type=Path)
     args=parser.parse_args()
     env=require()
     if args.cmd=="compare":
         compare(args)
     elif args.cmd=="pack":
-        pack(args.job.resolve(),args.out.resolve(),env)
+        pack(args.job.resolve(),args.out.resolve(),env,source=args.from_job)
     else:
         wf.audit(args.job.resolve(),args.out.resolve(),env,builder=lambda j,o,e:pack(j,o,e,replay=True))
 
@@ -364,19 +370,42 @@ def decision(d):
     check(c["craft"] in ("flat","spot-review") and isinstance(targets,list) and
           len(targets)==len(set(targets)) and set(targets)<=ids and bool(targets)==(c["craft"]=="spot-review"),
           "工艺对象须与独立层一致，平印留空")
-    if plan.get("format")=="0.5.0":
+    if plan.get("format") in ("0.5.0",critique.VERSION):
         check(c.get("visibility")==digest(d/"visibility.json"),"判读数据改变，重新 compare")
         m=read(d/"visibility.json")[c["model"]][c["base"]]
         vis.enforce(m,c)
         review=c["review"]
         check(review["decision"]=="accept","需先审阅整件并明确 accept，允许全部退回")
         st.required(review,"viewer first_read connection material accent_decision")
+        if plan["format"]==critique.VERSION:
+            reasons=critique.blockers(review.get("perception"),final=True,misread=plan.get("possible_misread"))
+            check(not reasons,"整件需退修 "+" / ".join(reasons))
     return plan,c,layers
 
-def pack(d,out,env,replay=False):
+def check_source(d,plan,source=None):
+    if plan["kind"]!="recorded":
+        check(source is None,"只为登记批次指定 --from-job")
+        return
+    if source is None:
+        pointer=d/"source-job.local.json"
+        check(pointer.is_file(),"原批次缺失，请用 pack F OUT --from-job J")
+        source=Path(read(pointer)["path"])
+    check(source.is_dir(),"原批次已移动，请用 --from-job J 指定当前目录")
+    selected=wf.selection(source)
+    check(selected["key"]==plan["key"] and selected["variant"]==plan["variant"]
+          and selected["concept_hash"]==plan["concept_sha256"],"原批次选择不同，请重新 compare")
+    if "review" in plan:
+        check(read(source/"selected-review.json")==plan["review"],"审阅或反馈变动，请重新 compare")
+    for ident, evidence in plan["receipts"].items():
+        _, rec=wf.receipt(source,ident)
+        check(rec["asset_sha256"]==evidence["asset"],"原画回执已变动，请重新 compare")
+
+def pack(d,out,env,replay=False,source=None):
     check(not out.exists(),"请指定新交付目录")
     plan,c,layers=decision(d)
-    current=plan.get("format")=="0.5.0"
+    if not replay and plan.get("format")==critique.VERSION:
+        check_source(d,plan,source)
+    current=plan.get("format") in ("0.5.0",critique.VERSION)
     check(current or replay,"旧试排仅支持 audit，重新 compare 后才能交付")
     model=c["model"]
     root=page(d,plan,model,c["base"])

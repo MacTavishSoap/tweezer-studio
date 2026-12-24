@@ -4,6 +4,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 import studio as st
 import art
+import critique
+from studio import modern
 from studio import BASE, read, save, check, digest, required, pic, tag, run
 from registered import MODELS,INDEX,INK
 from toolchain import find
@@ -17,10 +19,11 @@ def start(args):
     st.start(args)
     j=args.job
     manifest=read(j/"input.json")
-    manifest["workflow"]="0.5.0"
+    manifest["workflow"]=critique.VERSION
     save(j/"input.json",manifest)
     b=read(j/"brief.json")
     b["art"]=art.empty()
+    b["translation"]=critique.blank()
     b["profile"]=read(BASE/"profile.json")
     b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat",appearance="")
     for v in b["variants"]:
@@ -60,22 +63,28 @@ def validate(j):
               and bool(spots)==(s["finish"]=="spot-review"),"工艺对象必须匹配本案独立层，平印填 []")
     return m,b
 
-def modern(m):
-    return m.get("workflow") in ("0.3.0","0.4.0","0.5.0")
-
 def preview(j):
     m,b=validate(j)
     out=j/"plans"/st.jobkey(j)
     if modern(m):
         report=dict(stage="PREVIEW_ONLY",generation_calls=0,route=art.chosen(b)["id"],
-                    layers=art.validate(b,m["references"],m.get("workflow")=="0.5.0"))
+                    layers=art.validate(b,m["references"],st.whole(m),st.guarded(m)))
         existing=out/"layers-preview.json"
         if existing.exists():
             check(read(existing)==report,"原始编译结果与新程序不同，另开版本")
         save(existing,report)
         save(out/"directions.json",art.explore(b,m["references"]))
         print("PREVIEW_ONLY",existing)
-    st.plan(j)
+    tasks=st.plan(j)
+    if st.guarded(m):
+        for task in tasks:
+            path=out/"precheck"/(task["variant"]+".json")
+            scan=critique.forecast(b,task,report["layers"],out.name)
+            if not path.exists():
+                save(path,dict(inspection=scan,reviewer="",reads_as="",evidence="",why_safe="",decision="pending"))
+            else:
+                check(read(path).get("inspection")==scan,"预审内容与编译不符，请另开批次")
+            print("PRECHECK",path,"需复核同现线索",scan["warnings"])
     print("PLAN_ONLY · 未调用生图工具")
 
 def plans(j):
@@ -87,8 +96,13 @@ def plans(j):
     check(read(d/"concepts.json")==expected and read(d/"brief.json")==b,"提示词或 brief 发生变化，请重新 plan")
     if modern(m):
         view=read(d/"layers-preview.json")
-        check(view["layers"]==art.validate(b,m["references"],m.get("workflow")=="0.5.0"),"分层预览已变动，请另开版本")
+        check(view["layers"]==art.validate(b,m["references"],st.whole(m),st.guarded(m)),"分层预览已变动，请另开版本")
     return m,b,d,tasks
+
+def layout_reference(j,name):
+    model=MODELS[read(j/"input.json")["model"]]
+    variant=next(v for v in read(j/"brief.json")["variants"] if v["id"]==name)
+    return critique.axis_reference(model,variant)
 
 def review(j,name,approve=False):
     task,rec=receipt(j,name)
@@ -97,8 +111,12 @@ def review(j,name,approve=False):
     check(path.is_file(),"请填写该概念的审美评审 "+str(path))
     form=read(path)
     result=art.grade(form,task,rec)
+    if st.guarded(read(j/"input.json")):
+        check(form.get("layout_reference")==layout_reference(j,name),"原模板对照被改动")
+        result=critique.verdict(result,form,critique.feedback(folder,task,rec),
+                                read(j/"brief.json")["translation"]["misread"])
     if approve:
-        check(result["decision"]=="accept","审美未通过，不能选择或分层。允许全部退回")
+        check(result["decision"]=="accept","审美未通过，不能选择或分层。允许全部退回 "+" / ".join(result.get("blockers",[])))
     return result
 
 def selection(j):
@@ -128,6 +146,11 @@ def task_info(j,name):
     data=dict(id=name,stage=stage,profile=profile,output=task["output"],prompt=task["prompt"],
               prompt_sha256=hash_text(task["prompt"]),attached={r:digest(j/r) for r in refs},
               template=m["source_sha256"],brief=digest(j/"brief.json"),key=st.jobkey(j))
+    if stage=="concept" and st.guarded(m):
+        path=d/"precheck"/(name+".json")
+        layers=read(d/"layers-preview.json")["layers"]
+        critique.precheck(read(path),critique.forecast(b,task,layers,d.name))
+        data["precheck_sha256"]=digest(path)
     return data,d/"requests"/(Path(task["output"]).stem+".json")
 
 def ticket(j,name):
@@ -164,7 +187,11 @@ def receipt(j,name,args=None):
           and rec["model"]==task["profile"]["renderer"],"返回素材或请求已变化，保留原版，另开批次")
     if args and task["stage"]=="concept" and modern(read(j/"input.json")):
         target=t.parent.parent/"reviews"/(name+".json")
-        save(target,art.form(task,rec))
+        form=art.form(task,rec)
+        if st.guarded(read(j/"input.json")):
+            form["layout_reference"]=layout_reference(j,name)
+            form["perception"]=critique.perception()
+        save(target,form)
         print("REVIEW_REQUIRED",target)
     return task,rec
 
@@ -204,7 +231,7 @@ def render(root,tmp,bundle,ids,model,targets,finish,note):
 
 def pack(j,out,env):
     m,b,_,_=plans(j)
-    check(m.get("workflow")!="0.5.0","新任务先用 finish.py compare F --from-job J 审整件，再用 finish.py pack F OUT")
+    check(not st.whole(m),"新任务先用 finish.py compare F --from-job J 审整件，再用 finish.py pack F OUT")
     sel=selection(j)
     variant=next(v for v in b["variants"] if v["id"]==sel["variant"])
     inputs=[receipt(j,k) for k in [sel["variant"]]+[t["id"] for t in sel["tasks"]]]
@@ -282,7 +309,7 @@ def audit(j,out,env,builder=None):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
-    for cmd in ("new","benchmark","explore","plan","ticket","record","review","select","pack","verify","audit"):
+    for cmd in ("new","benchmark","explore","plan","ticket","record","review","feedback","select","pack","verify","audit"):
         a=sub.add_parser(cmd)
         a.add_argument("job",type=Path)
         if cmd=="new":
@@ -296,6 +323,10 @@ def main():
                 a.add_argument("--version")
                 a.add_argument("--seed",type=int)
                 a.add_argument("--revised",type=Path)
+        elif cmd=="feedback":
+            a.add_argument("variant",choices=list("ABC"))
+            a.add_argument("decision",choices=("keep","revise","reject"))
+            a.add_argument("--evidence",required=True)
         elif cmd=="review":
             a.add_argument("variant",choices=list("ABC"))
         elif cmd=="select":
@@ -330,6 +361,13 @@ def main():
         print("DIRECTIONS_ONLY",path)
         return
     if a.action=="plan":return preview(j)
+    if a.action=="feedback":
+        check(st.guarded(read(j/"input.json")),"此命令适用于 v0.6 新任务")
+        task,rec=receipt(j,a.variant)
+        folder=j/"plans"/st.jobkey(j)/"reviews"
+        critique.note(folder,task,rec,a.decision,a.evidence)
+        print("FEEDBACK_RECORDED",critique.feedback_path(folder,a.variant),"请重新 review，旧选择失效")
+        return
     if a.action=="review":
         print(json.dumps(review(j,a.variant),ensure_ascii=False))
         return
