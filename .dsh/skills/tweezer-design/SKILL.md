@@ -23,6 +23,8 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 ## 3　构图与绘画分开
 
+新款先读[整件关系与统一画法](references/unity.md)。从当前主题重推主次、空间和明暗，复用判断方法。勿默认沿用上一稿的元素或底色处理。填写 unity、各案 structure、各层 binding，逐案做删减对照和交界检查。
+
 打开 [原图](assets/templates/original.webp)、[坐标](assets/templates/models.json) 及 [空间对照](references/composition.md)。上到下为直镊 straight、海豚夹 dolphin、金羽镊 golden-feather，左尖右尾。只在指定 window 内规划图案。三款各一批次，共享主题特征。未给款型时按构图预选，已有原画则先试三款。厂模另读 [印前边界](references/templates.md)。
 
 新款默认按[镊尖接势与镊尾留标](references/composition.md#镊尖接势与镊尾留标)安排两端。先定第一笔如何顺着轮廓长出来，保持中段饱满。圆尾预留连续底色，未给标志不要画字或占位框。外部原画也按此复核。
@@ -31,7 +33,7 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 ## 4　获准后才发单和评审
 
-核对 DSH 实际工具及模型标识。只为获准的一项执行 ticket。严格按请求文件的 prompt 和 attached 调用，返回真实文件后 record。绝不静默换模型，不把内部案例提交给服务。失败先查原调用。按 [审图](references/review.md) 实看图片，填 reviews 下的表单，运行 review。填写 perception，分别核对第一眼、值得选它的具体原因和模板适配。以 review 的有效 decision 为准，允许全部退回。明确用户结论用 feedback 单独登记，即使已选也要重审。用户指定选择或明确授权自动选择后，只有 accept 的概念可 select，再逐个处理透明层。不得用分层方便或返回尺寸取代审美评判。
+核对 DSH 实际工具及模型标识。只为获准的一项执行 ticket。严格按请求文件的 prompt 和 attached 调用，返回真实文件后 record。绝不静默换模型，不把内部案例提交给服务。失败先查原调用。按[整件关系与统一画法](references/unity.md)分别核对概念与实排的四项观察。多层试排打开去主层对照。按 [审图](references/review.md) 实看图片，填 reviews 下的表单，运行 review。填写 perception，分别核对第一眼、值得选它的具体原因和模板适配。以 review 的有效 decision 为准，允许全部退回。明确用户结论用 feedback 单独登记，即使已选也要重审。用户指定选择或明确授权自动选择后，只有 accept 的概念可 select，再逐个处理透明层。不得用分层方便或返回尺寸取代审美评判。
 
 ## 5　实际交付
 

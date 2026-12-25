@@ -6,6 +6,7 @@ import visibility as vis
 import studio as st
 import workflow as wf
 import critique
+import unity
 import handle
 from studio import BASE, check, digest, read, save, pic, run, tag
 from registered import sheet, INDEX, MODELS, LINK, INK, fit_pixel_art, box_in_window
@@ -127,6 +128,8 @@ def prepare(args,d):
         check(not args.model or args.model==m["model"],"批次沿用锁定款型")
         args.model=m["model"]
         draft["receipts"]={}
+        if m.get("workflow")==unity.VERSION:
+            draft.update(unity=b["unity"],structure=variant["structure"],proposed_tail=b["surface"].get("tail"))
         if st.guarded(m):draft["possible_misread"]=b["translation"]["misread"]
         if wf.modern(m):
             draft["review"]=read(j/"selected-review.json")
@@ -185,6 +188,10 @@ def prepare(args,d):
             codes[nearest]=suggested
             draft["bases"]=options(bins,codes)
     tails=getattr(args,"tails",None)
+    if not tails and draft.get("proposed_tail"):
+        for option in draft["bases"]:
+            if option["color"]==draft["proposed_base"].upper():
+                option["tail"]=draft["proposed_tail"].upper()
     if tails:
         for b,t in zip(draft["bases"],tails):
             check(re.fullmatch("#[a-fA-F0-9]{6}",t),"尾色须为 #RRGGBB")
@@ -300,6 +307,14 @@ def board(d,plan):
             run([find("inkscape"),svg,"--export-area-page","--export-dpi=96","--export-filename="+str(dest)])
             return vis.pixels(dest,1040,height)
         raw=readboard("actual.png")
+        # Export a genuine layer toggle, on the same grounds and at the same scale.
+        if len(plan["assets"])>1:
+            for g in root.iter(tag("g")):
+                if g.get("id","").endswith("-td-art-"+plan["main"]):
+                    g.set("display","none")
+            st.write_svg(svg,root)
+            run([find("inkscape"),svg,"--export-area-page","--export-width=2080",
+                 "--export-filename="+str(d/"without-main.png")])
         for g in root.iter(tag("g")):
             if "-td-art-" in g.get("id",""):g.set("display","none")
         blank=readboard("blank.png")
@@ -309,16 +324,19 @@ def board(d,plan):
             _,y,_,v=MODELS[key]["bounds"]
             measures[key]={}
             for b in plan["bases"]:
-                metrics=vis.scan(key,raw,1040,(20,(y+v)//2-n*row-row//2),blank)
+                metrics=vis.scan(key,raw,1040,(20,(y+v)//2-n*row-row//2),blank,tone=True)
                 measures[key][b["color"]]=metrics
                 print(key,b["color"],vis.summary(metrics))
                 for code in metrics["issues"]:print("  "+vis.ADVICE[code])
                 n+=1
     save(d/"visibility.json",measures)
-    save(d/"choice.json",dict(visibility=digest(d/"visibility.json"),comparison=digest(d/"comparison.png"),plan=digest(d/"fit.json"),
+    proof=d/"without-main.png"
+    evidence=dict(without_main=digest(proof) if proof.is_file() else None)
+    save(d/"choice.json",dict(**evidence,visibility=digest(d/"visibility.json"),comparison=digest(d/"comparison.png"),plan=digest(d/"fit.json"),
         model="",base="",why_model="",why_base="",graphic="",pattern="",accent="",craft="flat",
         targets=[],why_craft="",observed="",review=dict(viewer="",first_read="",connection="",
-        material="",accent_decision="",decision="pending",perception=critique.perception(final=True)),exception=None))
+        material="",accent_decision="",decision="pending",perception=critique.perception(final=True),
+        unity=unity.review_form()),exception=None))
 
 def compare(args):
     j=args.job.resolve()
@@ -387,15 +405,21 @@ def decision(d):
     check(c["craft"] in ("flat","spot-review") and isinstance(targets,list) and
           len(targets)==len(set(targets)) and set(targets)<=ids and bool(targets)==(c["craft"]=="spot-review"),
           "工艺对象须与独立层一致，平印留空")
-    if plan.get("format") in ("0.5.0",critique.VERSION):
+    if plan.get("format") in ("0.5.0",*critique.GUARDED):
         check(c.get("visibility")==digest(d/"visibility.json"),"判读数据改变，重新 compare")
         m=read(d/"visibility.json")[c["model"]][c["base"]]
         vis.enforce(m,c)
         review=c["review"]
         check(review["decision"]=="accept","需先审阅整件并明确 accept，允许全部退回")
         st.required(review,"viewer first_read connection material accent_decision")
-        if plan["format"]==critique.VERSION:
+        if plan["format"] in critique.GUARDED:
             reasons=critique.blockers(review.get("perception"),final=True,misread=plan.get("possible_misread"))
+            check(not reasons,"整件需退修 "+" / ".join(reasons))
+        if plan["format"]==unity.VERSION:
+            if len(layers)>1:
+                proof=d/"without-main.png"
+                check(proof.is_file() and digest(proof)==c.get("without_main"),"去主层对照缺失或变动，重新 compare")
+            reasons=unity.blockers(review.get("unity"))
             check(not reasons,"整件需退修 "+" / ".join(reasons))
     return plan,c,layers
 
@@ -409,6 +433,11 @@ def check_source(d,plan,source=None):
         source=Path(read(pointer)["path"])
     check(source.is_dir(),"原批次已移动，请用 --from-job J 指定当前目录")
     selected=wf.selection(source)
+    if read(source/"input.json").get("workflow")==unity.VERSION:
+        b=read(source/"brief.json")
+        intent=next(v["structure"] for v in b["variants"] if v["id"]==selected["variant"])
+        check(plan.get("format")==unity.VERSION and plan.get("unity")==b["unity"]
+              and plan.get("structure")==intent,"画法或构图依据变动，请重新 compare")
     check(read(source/"brief.json").get("tail_clear_pct")==plan.get("tail_clear_pct"),"镊尾留位有变，请重新 compare")
     check(selected["key"]==plan["key"] and selected["variant"]==plan["variant"]
           and selected["concept_hash"]==plan["concept_sha256"],"原批次选择不同，请重新 compare")
@@ -421,9 +450,9 @@ def check_source(d,plan,source=None):
 def pack(d,out,env,replay=False,source=None):
     check(not out.exists(),"请指定新交付目录")
     plan,c,layers=decision(d)
-    if not replay and plan.get("format")==critique.VERSION:
+    if not replay and plan.get("format") in critique.GUARDED:
         check_source(d,plan,source)
-    current=plan.get("format") in ("0.5.0",critique.VERSION)
+    current=plan.get("format") in ("0.5.0",*critique.GUARDED)
     check(current or replay,"旧试排仅支持 audit，重新 compare 后才能交付")
     model=c["model"]
     root=page(d,plan,model,c["base"])
@@ -460,7 +489,8 @@ def pack(d,out,env,replay=False,source=None):
             x,y,u,v=MODELS[model]["bounds"]
             wf.export(ground,tmp,tmp/"base.png",area=f"{x-12}:{y-12}:{u+12}:{v+12}")
             w,h=pic(bundle/"whole.png")[:2]
-            metric=vis.scan(model,vis.pixels(bundle/"whole.png",w,h),w,(x-12,y-12),vis.pixels(tmp/"base.png",w,h))
+            metric=vis.scan(model,vis.pixels(bundle/"whole.png",w,h),w,(x-12,y-12),vis.pixels(tmp/"base.png",w,h),
+                            tone=plan["format"]==unity.VERSION)
             vis.enforce(metric,c)
             save(bundle/"whole-check.json",metric)
             shutil.copyfile(d/"visibility.json",bundle/"visibility.json")

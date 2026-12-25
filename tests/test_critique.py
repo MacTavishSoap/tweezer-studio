@@ -12,6 +12,12 @@ import workflow as wf
 import finish
 
 
+def unified():
+    return dict(composition="integrated",value="coherent",hand="consistent",necessity="earned",
+                remains="a diagonal crease",bright_edge="small open seam in grey",
+                mark_match="short parallel strokes",deletion="a second corner would hide the gap")
+
+
 class Critique(TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -29,6 +35,7 @@ class Critique(TestCase):
         return read(self.path)
 
     def clear(self, p):
+        p["challenge"]={"alternative":"omit marker for a second opening","contact":"fold edge steps into ground"}
         p.update(reviewer="fixture", reads_as="灯", evidence="亮暗面相接", decision="clear")
         save(self.path, p)
 
@@ -48,6 +55,7 @@ class Critique(TestCase):
         f["perception"].update(reads_as="透纸的折痕", match="aligned", appeal="candidate",
                                reason_to_choose="宽窄亮缝", substitute="普通纯色", template="plausible",
                                template_evidence="亮缝在中段")
+        f["unity"]=unified()
         save(self.form, f)
         return f
 

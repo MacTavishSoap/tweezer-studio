@@ -6,6 +6,7 @@ import studio as st
 import art
 import handle
 import critique
+import unity
 from studio import modern
 from studio import BASE, read, save, check, digest, required, pic, tag, run
 from registered import MODELS,INDEX,INK
@@ -23,16 +24,19 @@ def start(args):
     manifest["workflow"]=critique.VERSION
     save(j/"input.json",manifest)
     b=read(j/"brief.json")
+    b["unity"]=unity.blank(unity.SHARED)
     b["tail_clear_pct"]=handle.DEFAULT_CLEAR
     b["art"]=art.empty()
     b["translation"]=critique.blank()
     b["profile"]=read(BASE/"profile.json")
     b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat",appearance="")
+    b["surface"]["tail"]=None
     for v in b["variants"]:
+        v["structure"]=unity.blank(unity.LAYOUT)
         v["layers"][0]["join"]=""
         v["single_art_reason"]=""
         for l in v["layers"]:
-            l.update(art.layer_fields())
+            l.update(art.layer_fields(),binding="")
         v["finish_on"]=[]
     save(j/"brief.json",b)
 
@@ -83,7 +87,9 @@ def preview(j):
             path=out/"precheck"/(task["variant"]+".json")
             scan=critique.forecast(b,task,report["layers"],out.name)
             if not path.exists():
-                save(path,dict(inspection=scan,reviewer="",reads_as="",evidence="",why_safe="",decision="pending"))
+                form=dict(inspection=scan,reviewer="",reads_as="",evidence="",why_safe="",decision="pending")
+                if "unity" in scan:form["challenge"]=unity.blank(("alternative","contact"))
+                save(path,form)
             else:
                 check(read(path).get("inspection")==scan,"预审内容与编译不符，请另开批次")
             print("PRECHECK",path,"需复核同现线索",scan["warnings"])
@@ -116,7 +122,8 @@ def review(j,name,approve=False):
     if st.guarded(read(j/"input.json")):
         check(form.get("layout_reference")==layout_reference(j,name),"原模板对照被改动")
         result=critique.verdict(result,form,critique.feedback(folder,task,rec),
-                                read(j/"brief.json")["translation"]["misread"])
+                                read(j/"brief.json")["translation"]["misread"],
+                                require_unity=read(j/"input.json").get("workflow")==unity.VERSION)
     if approve:
         check(result["decision"]=="accept","审美未通过，不能选择或分层。允许全部退回 "+" / ".join(result.get("blockers",[])))
     return result
@@ -193,6 +200,7 @@ def receipt(j,name,args=None):
         if st.guarded(read(j/"input.json")):
             form["layout_reference"]=layout_reference(j,name)
             form["perception"]=critique.perception()
+            if read(j/"input.json")["workflow"]==unity.VERSION:form["unity"]=unity.review_form()
         save(target,form)
         print("REVIEW_REQUIRED",target)
     return task,rec
@@ -345,6 +353,8 @@ def main():
         a.theme="神奈川 · 金线夜潮"
         a.ref=[]
         start(a)
+        # Replay the original contract without modifying the approved prompt.
+        save(j/"input.json",dict(read(j/"input.json"),workflow="0.6.0"))
         case=BASE/"cases/kanagawa"
         shutil.copyfile(case/"straight.json",j/"brief.json")
         preview(j)

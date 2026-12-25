@@ -83,6 +83,8 @@ class ArtTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             j=Path(tmp)/"test"
             workflow.start(argparse.Namespace(job=j,theme="神奈川",model="straight",ref=[]))
+            # Exact replay of the historical, pre-unity locked prompt.
+            save(j/"input.json",dict(read(j/"input.json"),workflow="0.6.0"))
             save(j/"brief.json",self.b)
             workflow.preview(j)
             _,_,d,_=workflow.plans(j)
