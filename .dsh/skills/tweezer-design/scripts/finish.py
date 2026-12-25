@@ -6,6 +6,7 @@ import visibility as vis
 import studio as st
 import workflow as wf
 import critique
+import handle
 from studio import BASE, check, digest, read, save, pic, run, tag
 from registered import sheet, INDEX, MODELS, LINK, INK, fit_pixel_art, box_in_window
 from preflight import require
@@ -69,7 +70,7 @@ def safe_layer(ident,role,box,turn,sha):
           and min(box[2:])>0 and turn in (0,90,180,270),"试排画框或旋转角度异常")
     return dict(id=ident,role=role,box=box,turn=turn,sha256=sha)
 
-def cluster(placed,model,hero,side):
+def cluster(placed,model,hero,side,clear=0):
     # Honour real ink ratios. Do not force a distant secondary into the far end of a preset box.
     a=next(l for l in placed if l["id"]==hero)
     trail=next((l for l in placed if l!=a and l["role"]=="pattern"),None)
@@ -78,6 +79,8 @@ def cluster(placed,model,hero,side):
     b=others[0] if others else None
     mx,my,w,h={"straight":(489,365,500,43),"dolphin":(432,530,552,44),
                "golden-feather":(555,688,397,32)}[model]
+    w=min(w,handle.limit(model,clear)-mx)
+    check(w>h,"尾部留位后自动重排空间不足，请使用自定义画框")
     def resize(layer,height,limit):
         if layer is None:return 0,0
         r=layer["aspect"]
@@ -100,6 +103,7 @@ def cluster(placed,model,hero,side):
 def prepare(args,d):
     layers=[]
     draft={"kind":"external","theme":args.theme,"production_ready":False}
+    clear=getattr(args,"tail_clear_pct",None)
     if args.layout:
         check(args.model and not (args.from_job or args.use or args.demo or args.main or args.pattern or args.accent or args.box or args.turn is not None),
               "自定义排版需指定单款，与登记任务或自动分配分开")
@@ -114,6 +118,8 @@ def prepare(args,d):
               "批次入口保留原始构图，不混入外部素材")
         j=args.from_job.resolve()
         m,b,_,_=wf.plans(j)
+        check(clear is None,"登记批次沿用 brief 的镊尾留位，请勿在 compare 覆盖")
+        clear=b.get("tail_clear_pct")
         selected=wf.selection(j)
         variant=next(v for v in b["variants"] if v["id"]==selected["variant"])
         draft.update(kind="recorded",theme=b["theme"],key=selected["key"],variant=selected["variant"],
@@ -169,6 +175,8 @@ def prepare(args,d):
     draft.update(main=hero,assets=stats,dominant_colors=bins[:6],bases=options(bins,args.colors),
                  template=INDEX["sha256"],models={})
     draft["format"]=critique.VERSION
+    if clear is not None:
+        draft["tail_clear_pct"]=clear
     if args.from_job and not args.colors:
         suggested=draft["proposed_base"].upper()
         if suggested not in [o["color"] for o in draft["bases"]]:
@@ -186,6 +194,7 @@ def prepare(args,d):
         check(not args.layout and not args.box,"自定义画框不能同时自动重排")
         draft["reflow"]=reflow
     for model in ([args.model] if args.model else MODELS):
+        stop=handle.limit(model,clear if clear is not None else 0)
         placed=[]
         for index,(i,r,p,box,turn) in enumerate(layers):
             w,h=stats[i]["visible_px"]
@@ -202,6 +211,9 @@ def prepare(args,d):
                         box=SLOTS[model][0][:]
                         if model=="golden-feather":
                             box=[590,685,219,43]
+                if clear and not reflow:
+                    box[2]=min(box[2],stop-box[0])
+                    check(box[2]>0,"尾部留位与预置画框冲突，请另用 --layout")
             check(len(box)==4 and rot in (0,90,180,270) and box[2]>0 and box[3]>0 and box_in_window(box,MODELS[model]["window"]),f"试排画框越界 {model} {i}")
             l=safe_layer(i,r,box,rot,stats[i]["sha256"])
             if rot%180:w,h=h,w
@@ -209,7 +221,9 @@ def prepare(args,d):
             l["aspect"]=w/h
             l["fit_px"]=[round(w*factor,1),round(h*factor,1)]
             placed.append(l)
-        if reflow:cluster(placed,model,hero,reflow)
+        if reflow:cluster(placed,model,hero,reflow,clear or 0)
+        if clear is not None:
+            handle.check_boxes(model,clear,placed)
         window=MODELS[model]["window"]
         span=max(x for x,y in window)-min(x for x,y in window)
         capacity=sum(l["fit_px"][0] for l in placed)
@@ -340,6 +354,7 @@ def main():
     a.add_argument("--demo",action="store_true")
     a.add_argument("--reflow",choices=["left","right"])
     a.add_argument("--tails",nargs=3)
+    a.add_argument("--tail-clear-pct",type=float,help="外部原画的圆尾留底比例，占整件全长百分数")
     for cmd in ("pack","audit"):
         p=sub.add_parser(cmd)
         p.add_argument("job",type=Path)
@@ -363,6 +378,8 @@ def decision(d):
           "请先实看对比图并填写入选款型和底色")
     st.required(c,"why_model why_base graphic pattern accent why_craft observed")
     layers=plan["models"][c["model"]]
+    if "tail_clear_pct" in plan:
+        handle.check_boxes(c["model"],plan["tail_clear_pct"],layers)
     ids={l["id"] for l in layers}
     check(len(ids)==len(layers) and ids==set(plan["assets"]) and
           any(l["role"] in ("graphic","pattern") for l in layers),"主题层缺失或重名")
@@ -392,6 +409,7 @@ def check_source(d,plan,source=None):
         source=Path(read(pointer)["path"])
     check(source.is_dir(),"原批次已移动，请用 --from-job J 指定当前目录")
     selected=wf.selection(source)
+    check(read(source/"brief.json").get("tail_clear_pct")==plan.get("tail_clear_pct"),"镊尾留位有变，请重新 compare")
     check(selected["key"]==plan["key"] and selected["variant"]==plan["variant"]
           and selected["concept_hash"]==plan["concept_sha256"],"原批次选择不同，请重新 compare")
     if "review" in plan:
@@ -427,6 +445,14 @@ def pack(d,out,env,replay=False,source=None):
             shutil.copyfile(d/"art"/(i+".png"),bundle/"art"/(i+".png"))
             inputs.append(dict(id=i,sha256=layer["sha256"]))
         stats=wf.render(root,tmp,bundle,ids,model,c["targets"],c["craft"],c["why_craft"])
+        if plan.get("tail_clear_pct"):
+            stop=handle.limit(model,plan["tail_clear_pct"])
+            width,height=INDEX["size_px"]
+            for plate in (bundle/"plates").glob("*-td-art-*.png"):
+                # Include faint antialiasing missed by the 8% placement estimate.
+                peak=run([find("magick"),plate,"-alpha","extract","-crop",
+                          f"{width-stop}x{height}+{stop}+0","+repage","-format","%[fx:maxima]","info:"])
+                check(float(peak)==0,"LOGO_CLEAR · 对位层侵入尾部，请向前移 "+plate.name)
         if current:
             ground=copy.deepcopy(root)
             for g in ground.findall(tag("g")):
@@ -444,6 +470,8 @@ def pack(d,out,env,replay=False,source=None):
         run([find("inkscape"),bundle/"master.svg",f"--export-area={left}:{y-6}:{right}:{v+6}",
              "--export-width=2200","--export-filename="+str(bundle/"detail.png")])
         surface=dict(color=c["base"],finish=c["craft"])
+        if plan.get("tail_clear_pct"):
+            surface.update(tail_clear_pct=plan["tail_clear_pct"],ground_only_from_x=stop)
         selected=next(o for o in plan["bases"] if o["color"]==c["base"])
         if "tail" in selected:surface["tail"]=selected["tail"]
         save(bundle/"layout.json",dict(origin="fit",source=plan["kind"],theme=plan["theme"],model=model,

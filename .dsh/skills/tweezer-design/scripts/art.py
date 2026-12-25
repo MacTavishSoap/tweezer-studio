@@ -122,11 +122,14 @@ def concept(b,v,model=None,opening=None):
                "golden-feather":"angled precision-tip"}[model]
         surface=b["surface"]
         # Concept is for evaluating a material and a composition. Never use it as production art.
+        flat="tail_clear_pct" in b and surface.get("finish")=="flat"
+        framing=("A flat orthographic print proof, even colors without gloss or cast shadows. " if flat else
+                 "A close product photograph with the entire object in frame. ")
         appearance=surface.get("appearance") or "Even, soft lighting, accurate printed color, natural finish."
         parts=parts[:-2]+[
             "WHOLE OBJECT",f"Show ONE complete {shape} sticker tweezer, horizontal, slender "
             f"({(rgt-u)/(vbottom-y):.1f}:1 overall), closed metal point at left, rounded broad end at right. "
-            "A close product photograph with the entire object in frame. Show the decorated face clearly. "
+            +framing+"Show the decorated face clearly. "
             "Neutral plain paper background. No captions, accompanying objects, logo or montage.",
             "SURFACE",surface["color"],surface["balance"],appearance,
             "Layout on the actual handle. One connected visual gesture with changing scale, "
@@ -134,6 +137,10 @@ def concept(b,v,model=None,opening=None):
         if opening and b["translation"]["mode"] in ("repeat","hybrid","palette","material"):
             parts[-1]=("Read the surface as a whole. Sustain the rhythm down the handle using changes "
                        "in scale, density or unprinted space. Let the ground participate.")
+        if "tail_clear_pct" in b:
+            import handle
+            handle.check_boxes(model,b["tail_clear_pct"],v["layers"])
+            parts.append(handle.instruction(model,b["tail_clear_pct"]))
         for item in v["layers"]:
             x0,y0,w,h=item["box"]
             parts.append(f'{item["draw"]} Placement along the full length from the tip: '

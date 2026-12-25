@@ -4,6 +4,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 import studio as st
 import art
+import handle
 import critique
 from studio import modern
 from studio import BASE, read, save, check, digest, required, pic, tag, run
@@ -22,6 +23,7 @@ def start(args):
     manifest["workflow"]=critique.VERSION
     save(j/"input.json",manifest)
     b=read(j/"brief.json")
+    b["tail_clear_pct"]=handle.DEFAULT_CLEAR
     b["art"]=art.empty()
     b["translation"]=critique.blank()
     b["profile"]=read(BASE/"profile.json")

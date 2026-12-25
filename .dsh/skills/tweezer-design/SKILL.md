@@ -25,6 +25,8 @@ description: 为造景贴纸用的直镊、海豚夹、金羽镊做二维整件�
 
 打开 [原图](assets/templates/original.webp)、[坐标](assets/templates/models.json) 及 [空间对照](references/composition.md)。上到下为直镊 straight、海豚夹 dolphin、金羽镊 golden-feather，左尖右尾。只在指定 window 内规划图案。三款各一批次，共享主题特征。未给款型时按构图预选，已有原画则先试三款。厂模另读 [印前边界](references/templates.md)。
 
+新款默认按[镊尖接势与镊尾留标](references/composition.md#镊尖接势与镊尾留标)安排两端。先定第一笔如何顺着轮廓长出来，保持中段饱满。圆尾预留连续底色，未给标志不要画字或占位框。外部原画也按此复核。
+
 在已选艺术方向下比较 A/B/C 三种空间安排，先规划柄宽、动线与停顿。按底色、花纹、图案、点缀、工艺写明角色。打开 [整件示意](assets/product.jpg) 与 [套版反例](assets/three-models.png)，只核对完成度。写每个独立素材的绘画指令并 plan。逐一审阅 concepts.json 与 layers-preview.json。对照 precheck/案号.json 逐案预测第一眼，风险未消除就改形重做 plan。不要批量签 clear。没有看图能力不得假称已看。未授权则停在计划，说明缺口。
 
 ## 4　获准后才发单和评审
