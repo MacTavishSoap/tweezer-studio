@@ -1,7 +1,9 @@
 """Shared drawing constraints, per-layout intent and independent visual checks."""
 import re
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
+UNIFIED = ("0.7.0", VERSION)
+SCALE = ("small_read", "quiet")
 SHARED = ("values", "light", "edges", "marks")
 LAYOUT = ("carrier", "interaction", "without_focus", "omit")
 JUDGMENTS = {
@@ -30,7 +32,7 @@ def distinct(data, fields, location):
         seen.add(normalized)
 
 
-def validate(b):
+def validate(b, scale=True):
     distinct(b.get("unity"), SHARED, "unity")
     tail = b["surface"].get("tail")
     if tail is not None and (not isinstance(tail, str) or not re.fullmatch("#[a-fA-F0-9]{6}", tail)):
@@ -41,7 +43,7 @@ def validate(b):
     shared_text=shared(b).casefold()
     for v in b["variants"]:
         intent = v.get("structure")
-        distinct(intent, LAYOUT, v["id"]+".structure")
+        distinct(intent, LAYOUT + (SCALE if scale else ()), v["id"]+".structure")
         structures.add("".join(intent["carrier"].casefold().split()))
         for layer in v["layers"]:
             for term in layer.get("exclusive", []):
@@ -63,12 +65,16 @@ def shared(b):
                       *[b["unity"][k] for k in SHARED]])
 
 
-def review_form():
-    return dict.fromkeys(JUDGMENTS, "pending") | blank(("remains", "bright_edge", "mark_match", "deletion"))
+def review_form(scale=True):
+    form = dict.fromkeys(JUDGMENTS, "pending") | blank(("remains", "bright_edge", "mark_match", "deletion"))
+    if scale:
+        form.update(hierarchy="pending", small_view="", competition="")
+    return form
 
 
-def blockers(observed):
-    distinct(observed, ("remains", "bright_edge", "mark_match", "deletion"), "review.unity")
+def blockers(observed, scale=True):
+    fields = ("remains", "bright_edge", "mark_match", "deletion")
+    distinct(observed, fields + (("small_view", "competition") if scale else ()), "review.unity")
     result = []
     for name, (good, bad, reason) in JUDGMENTS.items():
         verdict = observed.get(name)
@@ -76,6 +82,14 @@ def blockers(observed):
             raise ValueError("请实看后填写 review.unity."+name)
         if verdict != good:
             result.append(reason if verdict == bad else "未确认整体关系 "+name)
+    if scale:
+        status = observed.get("hierarchy")
+        issues = {"lost":"缩图后关键形状或节奏消失", "competing":"次要细节争抢视线",
+                  "uncertain":"未确认缩图层次"}
+        if status in issues:
+            result.append(issues[status])
+        elif status != "clear":
+            raise ValueError("请实看缩图后填写 review.unity.hierarchy")
     return result
 
 

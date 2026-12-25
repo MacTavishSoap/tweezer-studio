@@ -13,7 +13,8 @@ import finish
 
 
 def unified():
-    return dict(composition="integrated",value="coherent",hand="consistent",necessity="earned",
+    return dict(hierarchy="clear",small_view="warm opening between folds",competition="outer corner stays faint",
+                composition="integrated",value="coherent",hand="consistent",necessity="earned",
                 remains="a diagonal crease",bright_edge="small open seam in grey",
                 mark_match="short parallel strokes",deletion="a second corner would hide the gap")
 
@@ -35,7 +36,7 @@ class Critique(TestCase):
         return read(self.path)
 
     def clear(self, p):
-        p["challenge"]={"alternative":"omit marker for a second opening","contact":"fold edge steps into ground"}
+        p["challenge"]={"at_risk":"thin crease may merge","alternative":"omit marker for a second opening","contact":"fold edge steps into ground"}
         p.update(reviewer="fixture", reads_as="灯", evidence="亮暗面相接", decision="clear")
         save(self.path, p)
 
@@ -58,6 +59,27 @@ class Critique(TestCase):
         f["unity"]=unified()
         save(self.form, f)
         return f
+
+    def test_no_receipt_for_unchecked_scale(self):
+        p=self.preview()
+        self.clear(p)
+        del p["challenge"]["at_risk"]
+        save(self.path,p)
+        with self.assertRaisesRegex(ValueError,"at_risk"):
+            wf.ticket(self.j,"A")
+
+    def test_small_read_is_a_separate_gate(self):
+        f=self.submitted()
+        self.assertEqual(wf.review(self.j,"A")["decision"],"accept")
+        for reason in ["lost","competing","uncertain"]:
+            f["unity"]["hierarchy"]=reason
+            save(self.form,f)
+            self.assertEqual(wf.review(self.j,"A")["decision"],"revise")
+        small=self.form.with_suffix(".small.png")
+        self.assertEqual(studio.pic(small)[0],520)
+        small.unlink()
+        with self.assertRaisesRegex(ValueError,"概念缩图"):
+            wf.review(self.j,"A")
 
     def test_repeat_keeps_rhythm_and_omits_private_cues(self):
         t = self.b["translation"]

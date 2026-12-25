@@ -10,7 +10,7 @@ from art import clean, insist, normalize, words
 import unity
 
 VERSION = unity.VERSION
-GUARDED = ("0.6.0", VERSION)
+GUARDED = ("0.6.0", *unity.UNIFIED)
 MODES = ("scene", "motif", "repeat", "palette", "material", "hybrid")
 
 
@@ -82,7 +82,10 @@ def precheck(report, expected):
     insist(not hits(report["reads_as"], [expected["possible_misread"]]),
            "仍有主体误读，修改造型后重新 plan")
     if "unity" in expected:
-        unity.distinct(report.get("challenge"), ("alternative", "contact"), "precheck.challenge")
+        fields = ("alternative", "contact")
+        if "small_read" in expected["unity"]["structure"]:
+            fields += ("at_risk",)
+        unity.distinct(report.get("challenge"), fields, "precheck.challenge")
     if expected["warnings"]:
         words(report, ("why_safe",))
         insist(normalize(report["why_safe"]) != normalize(report["evidence"]),
@@ -158,10 +161,10 @@ def note(folder, task, rec, decision, evidence):
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def verdict(result, form, history, misread, require_unity=False):
+def verdict(result, form, history, misread, require_unity=False, scale=True):
     issues = blockers(form.get("perception"), misread=misread)
     if require_unity:
-        issues.extend(unity.blockers(form.get("unity")))
+        issues.extend(unity.blockers(form.get("unity"),scale))
     if form["scores"]["identity"] <= 1 or form["scores"]["appeal"] <= 1:
         issues.append("主题辨识或商品吸引力被评为缺失或极弱")
     user = history[-1]["decision"] if history else "unknown"

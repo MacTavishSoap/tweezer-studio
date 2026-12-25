@@ -178,7 +178,7 @@ def checked(j):
     if modern(m):
         check("art" in b,"新版需填艺术卡，旧简报不可直接覆盖新任务")
         if guarded(m):critique.validate(b)
-        if m.get("workflow")==unity.VERSION:unity.validate(b)
+        if m.get("workflow") in unity.UNIFIED:unity.validate(b, m["workflow"]==unity.VERSION)
         art.validate(b,m["references"],whole(m),guarded(m))
     return m,b
 

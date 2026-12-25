@@ -31,7 +31,7 @@ python K/scripts/finish.py compare F --tail-clear-pct 10 --layout arrangement.js
 
 ## 2　看整件做选择
 
-v0.7 的试排必须另填 [review.unity](unity.md)。比较多层时实看 without-main.png。登记任务沿用简报尾色，自动匹配建议底色那一行，手动指定 --tails 覆盖。
+v0.8 先看 comparison.small.png，按行对回所选款型和底色，再实看原大图。旧 v0.7 沿用原表。两版的试排必须另填 [review.unity](unity.md)。比较多层时实看 without-main.png。登记任务沿用简报尾色，自动匹配建议底色那一行，手动指定 --tails 覆盖。
 
 | 观察 | 优先试 | 淘汰理由 |
 |---|---|---|

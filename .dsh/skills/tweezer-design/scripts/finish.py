@@ -128,7 +128,7 @@ def prepare(args,d):
         check(not args.model or args.model==m["model"],"批次沿用锁定款型")
         args.model=m["model"]
         draft["receipts"]={}
-        if m.get("workflow")==unity.VERSION:
+        if m.get("workflow") in unity.UNIFIED:
             draft.update(unity=b["unity"],structure=variant["structure"],proposed_tail=b["surface"].get("tail"))
         if st.guarded(m):draft["possible_misread"]=b["translation"]["misread"]
         if wf.modern(m):
@@ -332,11 +332,13 @@ def board(d,plan):
     save(d/"visibility.json",measures)
     proof=d/"without-main.png"
     evidence=dict(without_main=digest(proof) if proof.is_file() else None)
+    if plan["format"]==unity.VERSION:
+        evidence["small_sha256"]=wf.thumbnail(d/"comparison.png",d/"comparison.small.png")
     save(d/"choice.json",dict(**evidence,visibility=digest(d/"visibility.json"),comparison=digest(d/"comparison.png"),plan=digest(d/"fit.json"),
         model="",base="",why_model="",why_base="",graphic="",pattern="",accent="",craft="flat",
         targets=[],why_craft="",observed="",review=dict(viewer="",first_read="",connection="",
         material="",accent_decision="",decision="pending",perception=critique.perception(final=True),
-        unity=unity.review_form()),exception=None))
+        unity=unity.review_form(plan["format"]==unity.VERSION)),exception=None))
 
 def compare(args):
     j=args.job.resolve()
@@ -415,11 +417,14 @@ def decision(d):
         if plan["format"] in critique.GUARDED:
             reasons=critique.blockers(review.get("perception"),final=True,misread=plan.get("possible_misread"))
             check(not reasons,"整件需退修 "+" / ".join(reasons))
-        if plan["format"]==unity.VERSION:
+        if plan["format"] in unity.UNIFIED:
+            if plan["format"]==unity.VERSION:
+                small=d/"comparison.small.png"
+                check(small.is_file() and digest(small)==c.get("small_sha256"),"试排缩图缺失或变动，重新 compare")
             if len(layers)>1:
                 proof=d/"without-main.png"
                 check(proof.is_file() and digest(proof)==c.get("without_main"),"去主层对照缺失或变动，重新 compare")
-            reasons=unity.blockers(review.get("unity"))
+            reasons=unity.blockers(review.get("unity"),plan["format"]==unity.VERSION)
             check(not reasons,"整件需退修 "+" / ".join(reasons))
     return plan,c,layers
 
@@ -433,10 +438,11 @@ def check_source(d,plan,source=None):
         source=Path(read(pointer)["path"])
     check(source.is_dir(),"原批次已移动，请用 --from-job J 指定当前目录")
     selected=wf.selection(source)
-    if read(source/"input.json").get("workflow")==unity.VERSION:
+    origin_version=read(source/"input.json").get("workflow")
+    if origin_version in unity.UNIFIED:
         b=read(source/"brief.json")
         intent=next(v["structure"] for v in b["variants"] if v["id"]==selected["variant"])
-        check(plan.get("format")==unity.VERSION and plan.get("unity")==b["unity"]
+        check(plan.get("format") in (origin_version,unity.VERSION) and plan.get("unity")==b["unity"]
               and plan.get("structure")==intent,"画法或构图依据变动，请重新 compare")
     check(read(source/"brief.json").get("tail_clear_pct")==plan.get("tail_clear_pct"),"镊尾留位有变，请重新 compare")
     check(selected["key"]==plan["key"] and selected["variant"]==plan["variant"]
@@ -490,7 +496,7 @@ def pack(d,out,env,replay=False,source=None):
             wf.export(ground,tmp,tmp/"base.png",area=f"{x-12}:{y-12}:{u+12}:{v+12}")
             w,h=pic(bundle/"whole.png")[:2]
             metric=vis.scan(model,vis.pixels(bundle/"whole.png",w,h),w,(x-12,y-12),vis.pixels(tmp/"base.png",w,h),
-                            tone=plan["format"]==unity.VERSION)
+                            tone=plan["format"] in unity.UNIFIED)
             vis.enforce(metric,c)
             save(bundle/"whole-check.json",metric)
             shutil.copyfile(d/"visibility.json",bundle/"visibility.json")
@@ -507,6 +513,8 @@ def pack(d,out,env,replay=False,source=None):
         save(bundle/"layout.json",dict(origin="fit",source=plan["kind"],theme=plan["theme"],model=model,
              surface=surface,variant=dict(layers=layers,finish_on=c["targets"]),
              visible_bounds=stats,clip_checks=clips,toolchain=env["stamp"]["toolchain"],inputs=inputs))
+        if plan.get("format")==unity.VERSION:
+            shutil.copyfile(d/"comparison.small.png",bundle/"comparison.small.png")
         for name in ("comparison.png","fit.json","choice.json"):
             shutil.copyfile(d/name,bundle/name)
         save(bundle/"manifest.json",dict(state="REVIEW_ONLY",production_ready=False,files=wf.files(bundle)))

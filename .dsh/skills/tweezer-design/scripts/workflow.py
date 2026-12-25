@@ -32,7 +32,7 @@ def start(args):
     b["surface"]=dict(color="",balance="",silhouette="",detail="",omit="",finish="flat",appearance="")
     b["surface"]["tail"]=None
     for v in b["variants"]:
-        v["structure"]=unity.blank(unity.LAYOUT)
+        v["structure"]=unity.blank(unity.LAYOUT + unity.SCALE)
         v["layers"][0]["join"]=""
         v["single_art_reason"]=""
         for l in v["layers"]:
@@ -89,6 +89,7 @@ def preview(j):
             if not path.exists():
                 form=dict(inspection=scan,reviewer="",reads_as="",evidence="",why_safe="",decision="pending")
                 if "unity" in scan:form["challenge"]=unity.blank(("alternative","contact"))
+                if m["workflow"]==unity.VERSION:form["challenge"]["at_risk"]=""
                 save(path,form)
             else:
                 check(read(path).get("inspection")==scan,"预审内容与编译不符，请另开批次")
@@ -112,6 +113,14 @@ def layout_reference(j,name):
     variant=next(v for v in read(j/"brief.json")["variants"] if v["id"]==name)
     return critique.axis_reference(model,variant)
 
+def thumbnail(source,dest):
+    """Review aid only. Never crop or alter the returned original."""
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    run([find("magick"),source,"-background","white","-alpha","remove","-alpha","off",
+         "-thumbnail","520x","-strip","-define","png:exclude-chunks=date,time",dest])
+    check(pic(dest) and pic(dest)[0]==520,"缩图导出异常")
+    return digest(dest)
+
 def review(j,name,approve=False):
     task,rec=receipt(j,name)
     folder=j/"plans"/st.jobkey(j)/"reviews"
@@ -121,9 +130,13 @@ def review(j,name,approve=False):
     result=art.grade(form,task,rec)
     if st.guarded(read(j/"input.json")):
         check(form.get("layout_reference")==layout_reference(j,name),"原模板对照被改动")
+        version=read(j/"input.json")["workflow"]
+        if version==unity.VERSION:
+            small=folder/(name+".small.png")
+            check(small.is_file() and digest(small)==rec.get("small_sha256"),"概念缩图缺失或变动，核对原始审图记录")
         result=critique.verdict(result,form,critique.feedback(folder,task,rec),
                                 read(j/"brief.json")["translation"]["misread"],
-                                require_unity=read(j/"input.json").get("workflow")==unity.VERSION)
+                                require_unity=version in unity.UNIFIED,scale=version==unity.VERSION)
     if approve:
         check(result["decision"]=="accept","审美未通过，不能选择或分层。允许全部退回 "+" / ".join(result.get("blockers",[])))
     return result
@@ -186,7 +199,10 @@ def receipt(j,name,args=None):
         check(configured is None or configured==args.version,"模型版本和配置不符")
         seed=task["profile"]["seed"]
         check(seed is None or args.seed==seed,"返回 seed 未核实或发生变化，禁止声称已复现")
-        save(path,dict(model=args.actual,version=args.version,seed=args.seed,
+        extra={}
+        if task["stage"]=="concept" and read(j/"input.json")["workflow"]==unity.VERSION:
+            extra["small_sha256"]=thumbnail(p,t.parent.parent/"reviews"/(name+".small.png"))
+        save(path,dict(**extra,model=args.actual,version=args.version,seed=args.seed,
             revised_prompt_sha256=digest(args.revised) if args.revised else None,
             requested_sha256=digest(t),asset_sha256=digest(p),
             recorded_at=datetime.datetime.now(datetime.timezone.utc).isoformat()))
@@ -200,7 +216,9 @@ def receipt(j,name,args=None):
         if st.guarded(read(j/"input.json")):
             form["layout_reference"]=layout_reference(j,name)
             form["perception"]=critique.perception()
-            if read(j/"input.json")["workflow"]==unity.VERSION:form["unity"]=unity.review_form()
+            version=read(j/"input.json")["workflow"]
+            if version in unity.UNIFIED:form["unity"]=unity.review_form(version==unity.VERSION)
+            if version==unity.VERSION:print("SMALL_VIEW",target.with_suffix(".small.png"))
         save(target,form)
         print("REVIEW_REQUIRED",target)
     return task,rec

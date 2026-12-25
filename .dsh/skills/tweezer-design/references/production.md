@@ -6,7 +6,7 @@
 
 先用 [艺术指导](art-direction.md) 收集本题参考。在写出自己的主题识别关系之前，不读取具体作品示例。下方示意只比较整件完成度。下文 K 是入口目录，J 与 OUT 为任务和交付目录，均从同一项目根执行。
 
-v0.7 新任务按[统一画法](unity.md)完成字段和预审。旧任务沿用创建时的记录，不覆盖已认可提示词。benchmark 按 v0.6 原文复演。
+v0.8 新任务按[统一画法](unity.md)完成字段和预审。旧任务沿用创建时的记录，不覆盖已认可提示词。benchmark 按 v0.6 原文复演。
 
 ## 一　把整件看成一个画面
 
@@ -38,7 +38,7 @@ v0.7 新任务按[统一画法](unity.md)完成字段和预审。旧任务沿用
 
 1. `python K/scripts/workflow.py ticket J A`。读取输出的请求 JSON。任何阻断都停止图像阶段。PENDING 仅表示任务已登记。查当前工具真实接口，将 prompt 原样传入，按该接口映射已确认支持的非空参数及 attached。自 v0.5 起概念为一把完整产品的材质与构图预演，分层是单一透明单元。旧任务保留原平面提示词。工具不支持所需参数则暂停，不能静默替换。完整交付需要 alpha_output 为 true，能力不明时连概念发单也会拦下，避免花费后才发现无法分层。保存原始返回到 J 下指定 output。超时或中断先核对工具执行记录。已有票据禁止重复创建，确认未实际提交才可沿用原票据。
 2. `python K/scripts/workflow.py record J A --actual "实际图像模型标识"`。可选 --version 实际版本、--seed 返回整数、--revised 路径。改写 prompt 若可见，在项目本地单独保存全文，该参数登记文件哈希。只有真实返回才登记，模型名是 DSH 如实报告的值，不是服务商签名的证明。若输出是无透明通道图片，不得代码抠图。需改用支持透明的已获准工具或请用户在专业软件中另行处理，当前批次不能冒充合格。
-3. 实际打开概念，检查焦点、动线、空白。按 [审图](review.md) 填表后运行 `python K/scripts/workflow.py review J A`。真实用户对本图给出明确意见时单独登记 feedback 并重审。只有有效 decision 为 accept 且用户指定或已授权自动选择时才运行 `python K/scripts/workflow.py select J A --reason "具体可见理由"`。只为选定案执行分层。读 J/selection.json，每个 id 分别重复 ticket、授权范围内的工具调用和 record。禁止一次请求后切参考照片来补层。需要重画时另建批次，保留旧票据。
+3. 先打开 reviews/案号.small.png，再打开概念原图，检查焦点、动线、空白。按 [审图](review.md) 填表后运行 `python K/scripts/workflow.py review J A`。真实用户对本图给出明确意见时单独登记 feedback 并重审。只有有效 decision 为 accept 且用户指定或已授权自动选择时才运行 `python K/scripts/workflow.py select J A --reason "具体可见理由"`。只为选定案执行分层。读 J/selection.json，每个 id 分别重复 ticket、授权范围内的工具调用和 record。禁止一次请求后切参考照片来补层。需要重画时另建批次，保留旧票据。
 4. 新作走 [成图选配与交接](finish.md)。执行 `python K/scripts/finish.py compare F --from-job J`，有需要可用 --use 先试主图。按手册完成观察、选配、交付和复排。只有外部透明原画时直接从该手册开始。
 
 ### 旧版固定底色复排

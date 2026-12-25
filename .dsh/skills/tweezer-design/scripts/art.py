@@ -143,6 +143,8 @@ def concept(b,v,model=None,opening=None):
         if "unity" in b:
             parts[-1]="Use the specified spatial relationship across the handle, including its open ground."
             parts.extend([unity.shared(b), v["structure"]["interaction"]])
+            if "small_read" in v["structure"]:
+                parts.extend(["SMALL-SCALE READ", v["structure"]["small_read"], v["structure"]["quiet"]])
             parts.extend(l["binding"] for l in v["layers"] if not l.get("locked_sha256"))
         if "tail_clear_pct" in b:
             import handle

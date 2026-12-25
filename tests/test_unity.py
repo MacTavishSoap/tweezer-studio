@@ -69,7 +69,7 @@ class Direction(TestCase):
             self.assertNotIn("One connected visual gesture",item["prompt"])
 
     def test_unity_required_and_bound(self):
-        self.assertEqual(read(self.j/"input.json")["workflow"],"0.7.0")
+        self.assertEqual(read(self.j/"input.json")["workflow"],"0.8.0")
         b=self.b
         with self.assertRaisesRegex(ValueError,"unity"):
             self.plan({k:v for k,v in b.items() if k!="unity"})
@@ -78,6 +78,32 @@ class Direction(TestCase):
         for v in b["variants"]:v["structure"]["carrier"]="换个位置"
         with self.assertRaisesRegex(ValueError,"两种"):
             self.plan(b)
+
+    def test_each_small_read_stays_local(self):
+        b=self.b
+        path,concepts=self.plan(b)
+        layers=read(path/"layers-preview.json")["layers"]
+        for v,c in zip(b["variants"],concepts):
+            for key in unity.SCALE:
+                cue=v["structure"][key]
+                self.assertIn(cue,c["prompt"])
+                for other in layers+[t for t in concepts if t!=c]:
+                    self.assertNotIn(cue,other["prompt"])
+        del b["variants"][0]["structure"]["quiet"]
+        with self.assertRaisesRegex(ValueError,"quiet"):
+            self.plan(b)
+
+    def test_previous_version_preserves_old_contract(self):
+        f=self.j/"input.json"
+        save(f,dict(read(f),workflow="0.7.0"))
+        for v in self.b["variants"]:
+            for key in unity.SCALE: del v["structure"][key]
+        path,concepts=self.plan(self.b)
+        self.assertNotIn("SMALL-SCALE READ",concepts[0]["prompt"])
+        self.assertNotIn("at_risk",read(path/"precheck/A.json")["challenge"])
+        form=unity.review_form(False)
+        self.assertNotIn("hierarchy",form)
+        self.assertEqual(unity.blockers({k:unified()[k] for k in form},False),[])
 
     def test_protected_prompt_unchanged(self):
         case=S/"assets/cases/kanagawa"
@@ -119,6 +145,19 @@ class Direction(TestCase):
                                 appeal="candidate",reason_to_choose="t",substitute="t"))
         save(trial/"choice.json",choice)
         finish.decision(trial)
+        small=trial/"comparison.small.png"
+        self.assertEqual(studio.pic(small)[0],520)
+        choice["review"]["unity"]["hierarchy"]="lost"
+        save(trial/"choice.json",choice)
+        with self.assertRaisesRegex(ValueError,"缩图后"):
+            finish.decision(trial)
+        choice["review"]["unity"]["hierarchy"]="clear"
+        save(trial/"choice.json",choice)
+        content=small.read_bytes()
+        small.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError,"试排缩图"):
+            finish.decision(trial)
+        small.write_bytes(content)
         (trial/"without-main.png").unlink()
         with self.assertRaisesRegex(ValueError,"去主层"):
             finish.decision(trial)
