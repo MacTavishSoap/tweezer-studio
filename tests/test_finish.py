@@ -69,6 +69,13 @@ class Fit(unittest.TestCase):
         cmd("finish","pack",d,"out",bad="选购理由")
         p.update(appeal="candidate")
         save(d/"choice.json",c)
+        cmd("finish","pack",d,"out",bad="review.unity")
+        from test_critique import unified
+        c["review"]["unity"]=dict(unified(),value="jump")
+        save(d/"choice.json",c)
+        cmd("finish","pack",d,"out",bad="亮暗关系脱节")
+        c["review"]["unity"]=unified()
+        save(d/"choice.json",c)
         cmd("finish","pack",d,"out")
         self.assertIn("linearGradient",Path("out/master.svg").read_text(encoding="utf-8"))
         self.assertFalse(read(Path("out/whole-check.json"))["issues"])

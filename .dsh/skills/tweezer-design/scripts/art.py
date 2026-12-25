@@ -1,5 +1,6 @@
 """Compile visual briefs offline. No painting, provider calls or automated taste claims."""
 import hashlib, re, json
+import unity
 
 SECTIONS = ("opening","art_direction","drawing_language","composition","quality","avoid","output")
 WEIGHTS = {"expression":25,"finish":20,"identity":15,"color":15,"appeal":15,"space":10}
@@ -69,7 +70,7 @@ def clean(text):
     insist(not match,"技术字段混入绘画描述 "+(match.group() if match else ""))
     return text
 
-def asset(v,l,fit=False,mode=None):
+def asset(v,l,fit=False,mode=None,language=None):
     # An asset is a standalone art order. Never inherit the entire scene or siblings.
     spec=l["illustration"]
     words(spec,SECTIONS)
@@ -89,6 +90,8 @@ def asset(v,l,fit=False,mode=None):
             else:
                 note+=" Keep a strong focal mass. Develop its own contours into a long, legible taper. Avoid a compact badge in empty space."
         lines[lines.index("COMPOSITION")+1]+="\n"+note
+    if language and not l.get("locked_sha256"):
+        lines.insert(2, language+"\nUse the ground as a colour reference only. Leave the background transparent.\n"+l["binding"])
     prompt=clean("\n\n".join(lines))
     insist(re.search("transparent background|transparent backdrop|透明背景|透明底",spec["output"],re.I),
            l["id"]+" 必须明确要求透明输出")
@@ -122,11 +125,14 @@ def concept(b,v,model=None,opening=None):
                "golden-feather":"angled precision-tip"}[model]
         surface=b["surface"]
         # Concept is for evaluating a material and a composition. Never use it as production art.
-        appearance=surface.get("appearance") or "Even, soft lighting, accurate printed color, natural finish."
+        flat="tail_clear_pct" in b and surface.get("finish")=="flat"
+        framing=("A flat orthographic print proof, even colors without gloss or cast shadows. " if flat else
+                 "A close product photograph with the entire object in frame. ")
+        appearance=surface.get("appearance") or ("Flat printed colours only." if flat and "unity" in b else "Even, soft lighting, accurate printed color, natural finish.")
         parts=parts[:-2]+[
             "WHOLE OBJECT",f"Show ONE complete {shape} sticker tweezer, horizontal, slender "
             f"({(rgt-u)/(vbottom-y):.1f}:1 overall), closed metal point at left, rounded broad end at right. "
-            "A close product photograph with the entire object in frame. Show the decorated face clearly. "
+            +framing+"Show the decorated face clearly. "
             "Neutral plain paper background. No captions, accompanying objects, logo or montage.",
             "SURFACE",surface["color"],surface["balance"],appearance,
             "Layout on the actual handle. One connected visual gesture with changing scale, "
@@ -134,6 +140,16 @@ def concept(b,v,model=None,opening=None):
         if opening and b["translation"]["mode"] in ("repeat","hybrid","palette","material"):
             parts[-1]=("Read the surface as a whole. Sustain the rhythm down the handle using changes "
                        "in scale, density or unprinted space. Let the ground participate.")
+        if "unity" in b:
+            parts[-1]="Use the specified spatial relationship across the handle, including its open ground."
+            parts.extend([unity.shared(b), v["structure"]["interaction"]])
+            if "small_read" in v["structure"]:
+                parts.extend(["SMALL-SCALE READ", v["structure"]["small_read"], v["structure"]["quiet"]])
+            parts.extend(l["binding"] for l in v["layers"] if not l.get("locked_sha256"))
+        if "tail_clear_pct" in b:
+            import handle
+            handle.check_boxes(model,b["tail_clear_pct"],v["layers"])
+            parts.append(handle.instruction(model,b["tail_clear_pct"]))
         for item in v["layers"]:
             x0,y0,w,h=item["box"]
             parts.append(f'{item["draw"]} Placement along the full length from the tip: '
@@ -150,6 +166,7 @@ def valid_roles(v):
 def validate(b,refs,fit=False,guarded=False):
     research(b,refs)
     route=chosen(b)
+    language=unity.shared(b) if "unity" in b else None
     samples=[]
     for v in b["variants"]:
         layers=v["layers"]
@@ -157,7 +174,7 @@ def validate(b,refs,fit=False,guarded=False):
         if not guarded:concept(b,v)
         for layer in layers:
             insist(layer["direction_id"]==route["id"],"素材仍指向其他艺术方向，检查画法后再编译")
-            prompt=asset(v,layer,fit,b["translation"]["mode"] if guarded else None)
+            prompt=asset(v,layer,fit,b["translation"]["mode"] if guarded else None,language)
             samples.append({"variant":v["id"],"id":layer["id"],"prompt":prompt,
                             "sha256":hashlib.sha256(prompt.encode()).hexdigest()})
     return samples

@@ -2,6 +2,8 @@
 
 拿到独立透明 PNG 就从这里继续。先读 [软件预检](tools.md)。确定能看到原画，确认它是已获准使用的独立作品，检查有没有白框、签名、概念板文字、破碎边缘或整把产品。程序检查透明通道和可见范围，无法代替这次实看。仅有获认可的提示词或截图时不能伪造原画，不自动重绘。
 
+先按[起笔与留标](composition.md#镊尖接势与镊尾留标)检查空间。外部原画示例给圆尾保留 10% 的连续底色，可按要求调整。旧批次原样复演时不追加参数。
+
 ## 1　先试主图，再决定是否添东西
 
 固定原画，记录第一眼识别点、最容易消失的细节和必须露出的底色区域。首轮只用一张主图或一条主纹样。预判高度由局部柄宽控制，先保主体轮廓，再考虑覆盖长度。整件色彩和重心已经成立就停。
@@ -9,10 +11,10 @@
 从项目根运行，K 代表入口目录。Windows 用 py -3。J 为原生成批次，F 为新的试排目录，OUT 为新交付目录。每次只执行符合输入的一条 compare 命令。
 
 ```sh
-python K/scripts/finish.py compare F --main wave.png --theme "神奈川" --colors "#F2E6CD" "#A9BFBE" "#172B40"
-python K/scripts/finish.py compare F --pattern motif.png
+python K/scripts/finish.py compare F --tail-clear-pct 10 --main wave.png --theme "神奈川" --colors "#F2E6CD" "#A9BFBE" "#172B40"
+python K/scripts/finish.py compare F --tail-clear-pct 10 --pattern motif.png
 python K/scripts/finish.py compare F --from-job J --use crest
-python K/scripts/finish.py compare F --layout arrangement.json --model dolphin
+python K/scripts/finish.py compare F --tail-clear-pct 10 --layout arrangement.json --model dolphin
 ```
 
 - 外部原画入口 --main、--pattern、--accent 各接受一个文件。至少有主图或纹样。不指定款型时同一原画依次试直镊、海豚夹、金羽镊，每款三色。先看终端输出的顺序，对照 F/comparison.png。图层按主图、花纹、点缀依次置入。超过三个素材、要把纹样压到后面或改接头时用自定布局。
@@ -22,12 +24,14 @@ python K/scripts/finish.py compare F --layout arrangement.json --model dolphin
 
 ```json
 {"theme":"双枝","layers":[
-  {"id":"stem","file":"stem.png","role":"secondary","box":[776,533,128,20],"turn":0},
-  {"id":"bloom","file":"bloom.png","role":"graphic","box":[889,531,84,45],"turn":90}
+  {"id":"stem","file":"stem.png","role":"secondary","box":[726,533,128,20],"turn":0},
+  {"id":"bloom","file":"bloom.png","role":"graphic","box":[839,531,84,43],"turn":90}
 ]}
 ```
 
 ## 2　看整件做选择
+
+v0.8 先看 comparison.small.png，按行对回所选款型和底色，再实看原大图。旧 v0.7 沿用原表。两版的试排必须另填 [review.unity](unity.md)。比较多层时实看 without-main.png。登记任务沿用简报尾色，自动匹配建议底色那一行，手动指定 --tails 覆盖。
 
 | 观察 | 优先试 | 淘汰理由 |
 |---|---|---|
@@ -68,9 +72,9 @@ python K/scripts/finish.py audit F OUT
 先读 [整件检查](whole-object.md)。先用原始布局，再用相同原画比对重排，最后选底色。示例命令各用新目录。--reflow right 表示主形靠右，left 表示主形靠左，均不翻转或重绘。支持一个主形、一层可选的 pattern 延伸和一个可选配角。程序只排相邻画框，必须看实际的接头。多支交错用 --layout。
 
 ```sh
-python K/scripts/finish.py compare F1 --main wave.png --accent boat.png --model straight
-python K/scripts/finish.py compare F2 --main wave.png --accent boat.png --model straight --reflow right
-python K/scripts/finish.py compare F3 --main wave.png --pattern current.png --accent boat.png --model straight --reflow right
+python K/scripts/finish.py compare F1 --tail-clear-pct 10 --main wave.png --accent boat.png --model straight
+python K/scripts/finish.py compare F2 --tail-clear-pct 10 --main wave.png --accent boat.png --model straight --reflow right
+python K/scripts/finish.py compare F3 --tail-clear-pct 10 --main wave.png --pattern current.png --accent boat.png --model straight --reflow right
 python K/scripts/finish.py compare F4 --from-job J --reflow right --colors "#F2E6CD" "#A9BFBE" "#172B40" --tails "#F2E6CD" "#D9E2E6" "#314864"
 ```
 

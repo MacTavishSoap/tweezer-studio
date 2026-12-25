@@ -10,12 +10,13 @@ def pixels(file,width,height):
     check(len(raw)==width*height*3,"测量图像尺寸不符")
     return raw
 
-def scan(model,raw,width,origin,blank):
+def scan(model,raw,width,origin,blank,*,tone=False):
     """One screen pixel per registered unit. Ignore outer silhouette and isolated flecks."""
     poly=MODELS[model]["window"]
     ox,oy=origin
     x0,x1=min(x for x,y in poly),max(x for x,y in poly)
     active=[]
+    differences=[]
     ink=area=strong=0
     for x in range(x0,x1):
         bounds=[a+(b-a)*(x+.5-u)/(v-u) for (u,a),(v,b) in zip(poly,poly[1:]+poly[:1])
@@ -29,6 +30,9 @@ def scan(model,raw,width,origin,blank):
             delta=max(abs(a-r),abs(b-g),abs(c-f))
             area+=1
             if delta>=24:
+                if tone:
+                    # Signed screen luma relative to the substrate at this position.
+                    differences.append(round(.2126*(a-r)+.7152*(b-g)+.0722*(c-f)))
                 ink+=1
                 count+=1
                 strong+=int(delta>=55)
@@ -50,9 +54,14 @@ def scan(model,raw,width,origin,blank):
     if reach<.34*span:issues.append("TOO_SMALL")
     if gap>.18*span and gap>.65*longest:issues.append("DISCONNECTED")
     if ink<.025*area or strong<.004*area:issues.append("FAINT")
-    return dict(window_px=span,active_px=reach,active_pct=round(100*reach/span,1),
+    result=dict(window_px=span,active_px=reach,active_pct=round(100*reach/span,1),
         ink_pct=round(100*ink/area,2),strong_pct=round(100*strong/area,2),
         groups=[[a,b] for a,b,_ in groups],longest_px=longest,gap_px=gap,issues=issues)
+    if tone:
+        differences.sort()
+        result["luma_delta_srgb"]={f"p{q}":differences[round((len(differences)-1)*q/100)]
+                                   for q in (10,50,90,99)} if differences else None
+    return result
 
 ADVICE={
     "TOO_SMALL":"主体太短。按可见宽高比核算等比尺寸。若高度已到上限，保留主体并沿主轴延续原有笔势，或补同向延伸层。禁止拉伸。",

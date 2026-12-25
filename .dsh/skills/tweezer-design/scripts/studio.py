@@ -5,6 +5,7 @@ from pathlib import Path
 from toolchain import find
 import art
 import critique
+import unity
 from registered import sheet, MODELS, INDEX, fit_pixel_art, box_in_window
 from xml.etree import ElementTree as ET
 
@@ -123,16 +124,19 @@ def start(o, demo=False):
     save(j/"input.json", manifest)
     save(j/"brief.json",read(BASE/"demo/brief.json") if demo else empty(theme))
     print(j, manifest["mode"], wh, manifest["units"])
-    print("下一步：填写 brief.json 后运行 plan。图片中的具体对象不可直接当作素材。")
+    if hasattr(o,"action") and o.action=="new":
+        print("在 brief.json 填本题证据与画法并运行 explore，选方向再填 unity、structure、binding，最后运行 plan。")
+    else:
+        print("填写 brief.json 后运行 plan。图片中的具体对象不可直接当作素材。")
 
 def modern(m):
-    return m.get("workflow") in ("0.3.0","0.4.0","0.5.0",critique.VERSION)
+    return m.get("workflow") in ("0.3.0","0.4.0","0.5.0",*critique.GUARDED)
 
 def whole(m):
-    return m.get("workflow") in ("0.5.0",critique.VERSION)
+    return m.get("workflow") in ("0.5.0",*critique.GUARDED)
 
 def guarded(m):
-    return m.get("workflow")==critique.VERSION
+    return m.get("workflow") in critique.GUARDED
 
 def checked(j):
     m,b=read(j/"input.json"),read(j/"brief.json")
@@ -174,6 +178,7 @@ def checked(j):
     if modern(m):
         check("art" in b,"新版需填艺术卡，旧简报不可直接覆盖新任务")
         if guarded(m):critique.validate(b)
+        if m.get("workflow") in unity.UNIFIED:unity.validate(b, m["workflow"]==unity.VERSION)
         art.validate(b,m["references"],whole(m),guarded(m))
     return m,b
 
@@ -243,7 +248,8 @@ def choose(j,i,reason,demo=False,*,write=True):
     for l in v["layers"]:
         if modern(m):
             items.append(dict(id=l["id"],output=f"art/{rev}-{l['id']}.png",
-                               prompt=art.asset(v,l,whole(m),b["translation"]["mode"] if guarded(m) else None),reference=None))
+                               prompt=art.asset(v,l,whole(m),b["translation"]["mode"] if guarded(m) else None,
+                                                unity.shared(b) if "unity" in b else None),reference=None))
             continue
         w,h=l["box"][2:]
         if m["mode"]=="registered" and l.get("turn",0) in (90,270):

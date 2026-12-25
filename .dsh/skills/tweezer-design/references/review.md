@@ -1,6 +1,6 @@
 # 审美评审与技术验收分开
 
-概念 record 后打开该次真实返回，以同样尺寸和背景查看，先隐去候选编号、模型名和成本。没有盲评条件时如实记录。先看是否愿意保留一处具体设计，再填 plans/版本/reviews/案号.json。无法看图就保留空表。评分是人的判断或具备视觉能力的评审模型的记录，脚本不能替代观看。
+v0.8 概念 record 后先看 reviews/案号.small.png，按[缩图判断](unity.md)记录第一眼，再打开该次真实返回，以同样尺寸和背景查看，先隐去候选编号、模型名和成本。没有盲评条件时如实记录。先看是否愿意保留一处具体设计，再填 plans/版本/reviews/案号.json。无法看图就保留空表。评分是人的判断或具备视觉能力的评审模型的记录，脚本不能替代观看。
 
 - viewer 写实际评审者，looked_at_image 在实际看图后填 true。保留请求及图片指纹。
 - scores 各项 0 至 5 整数。0 表示缺失，3 表示可用但常见，5 需要能指出本稿独有的优势。expression 艺术表现 25%，finish 绘制精致度 20%，identity 主题辨识与原创转译 15%，color 色彩层次 15%，appeal 商品吸引力 15%，space 空间节奏 10%。吸引力是判断，不等于有销量证据。
@@ -27,7 +27,7 @@
 
 运行 `python K/scripts/workflow.py review J A`。reviewer_decision 保留原判，decision 是可执行结果。主体误读或不明确、选购理由弱或未定、无法套版、identity 或 appeal 评分为 0 或 1 都阻止 accept。脚本也核对 reads_as 是否包含预判的误读词，reads_as 仅写第一眼读法，对比与否定说明另写在 evidence。它无法理解自由文本，必须如实标注 match。看不到图就停在待审，不得编造观察。
 
-只有用户明确评价该图时才运行 `python K/scripts/workflow.py feedback J A revise --evidence "实际反馈摘要"`。按实际情况选 keep、revise、reject。新反馈追加到本地 reviews/A.feedback.jsonl，绑定该案图片和指令，保留历次记录，以最新意见为准。未收到意见为 unknown。keep 不能越过其他检查，也不等于允许发单。退修或淘汰阻断选择、后续分层与原批次打包。任何新增反馈后都须重审，已入选的重新 select 和 compare。仅对最终布局不满时，原画仍获认可就只退回 choice 和试排，不应误伤原画。
+只有用户明确评价该图时才运行 `python K/scripts/workflow.py feedback J A revise --evidence "实际反馈摘要"`。按实际情况选 keep、revise、reject。新反馈追加到本地 reviews/A.feedback.jsonl，绑定该案图片和指令，保留历次记录，以最新意见为准。未收到意见为 unknown。「还可以」若仅回答画风问题，仅保留方向，按原意记录范围。不得推断定稿或购买意愿。keep 不能越过其他检查，也不等于允许发单。退修或淘汰阻断选择、后续分层与原批次打包。任何新增反馈后都须重审，已入选的重新 select 和 compare。仅对最终布局不满时，原画仍获认可就只退回 choice 和试排，不应误伤原画。
 
 先看整件，再看近处细节。候选用相同轮廓、大小和照明匿名并排。分栏记录审美、消费者偏好和生产结果。不能看图时不写已复核。
 
