@@ -1,4 +1,18 @@
 {
+  "translation": {
+    "mode": "motif",
+    "visual_title": "半透折纸提灯",
+    "unit": "薄纸被提起，底部折痕仍蜷着。",
+    "variations": [
+      "一面透亮，一面叠成暗色。"
+    ],
+    "join_rule": "从绷紧的长折线收向松开的短弧，亮缝保持连续。",
+    "misread": "硬质手提箱",
+    "risk_cues": [
+      "直角",
+      "硬边"
+    ]
+  },
   "theme": "纸灯夜行",
   "evidence": [
     "折纸在透光弯折处呈现相邻明暗面。"

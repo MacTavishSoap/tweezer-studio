@@ -10,9 +10,15 @@
 
 ## 整件构图
 
-先读 references/whole-object.md。新任务 v0.5 的概念预演含整把镊子，供评审材质和空间。模板上真正交付的只有独立原画和底色。严禁用预演图顶替母稿。用户只要提案、只批准一张概念图或叫停生图时严格停在指定阶段。
+先读 references/whole-object.md。新任务 v0.6 的概念预演含整把镊子，供评审材质和空间。模板上真正交付的只有独立原画和底色。严禁用预演图顶替母稿。用户只要提案、只批准一张概念图或叫停生图时严格停在指定阶段。
 
 compare 之后先读 visibility.json，打开比较图再填 choice.json 中的 review。处理 TOO_SMALL、DISCONNECTED、FAINT 时必须保留原画，先用 --reflow left 或 right 另存试排。可用 --tails 试渐变，同时核对有无点缀。两轮都不行就解释缺口，禁止拉伸、重复堆素材、改阈值、自动重画或自批例外。无法看图就只交候选。新稿须用 finish.py pack。复开后核对 whole-check.json 和实图，检查接头、是否像贴标、是否仍符合整件概念。
+
+## 风格转译和退稿
+
+新题先读 references/translation.md，选定由谁承载主题。连续花纹本身可以成为主角。先写可见关系和最可能的误读，再填 brief.translation。plan 后核对每个版本的 precheck/案号.json，按实际指令预测第一眼，未消除误读就改形，禁止批量签字。未获图像授权时停在这里。
+
+实看概念与实排图分别填 perception。依次判断第一眼、与常见替代款相比的选择理由和模板适配。只看 review 命令返回的有效 decision，分数不能抵消误读。用户明确反馈用 workflow.py feedback 另记，不得代签。新增反馈后复审，再决定选择与试排，未通过不能分层或打包。不能把模型偏好当作消费证据。
 
 ## 操作和验收
 
